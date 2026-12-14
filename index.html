@@ -31,7 +31,7 @@
         /* Style kustom untuk checkbox */
         .photo-checkbox:checked+div {
             border-color: #3b82f6;
-            background-color: rgba(59, 130, 246, 0.1);
+            background-color: rgba(59, 130, 246, 0.12);
         }
     </style>
 </head>
@@ -49,7 +49,7 @@
                     class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-blue-500"
                     placeholder="Contoh: PRJ-001" onkeypress="if(event.key === 'Enter') startSession()" required>
             </div>
-            <button id="startSessionBtn" onclick="startSession()"
+            <button id="startSessionBtn" type="button" onclick="startSession()"
                 class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline transition flex justify-center items-center gap-2">
                 <span>Buka Galeri</span>
                 <div id="startLoader" class="loader hidden" style="width: 16px; height: 16px; border-width: 2px;"></div>
@@ -57,11 +57,14 @@
             <p id="setupError" class="text-red-500 text-sm text-center mt-4 hidden"></p>
         </div>
     </div>
+
     <!-- KONFIGURASI -->
     <script>
         const CONFIG = {
-            FOLDER_ID: '', // Akan diisi otomatis
-            APPS_SCRIPT_URL: '' // Akan diisi dari URL parameter
+            FOLDER_ID: '', // Akan diisi otomatis dari konfigurasi project
+            EDITED_FOLDER_ID: '', // Opsional: folder hasil edit dari Master Project
+            APPS_SCRIPT_URL: '', // Akan diisi dari URL parameter ?api=...
+            PROJECT_ID: '' // Menyimpan Project ID murni (tanpa nama klien)
         };
     </script>
 
@@ -70,23 +73,51 @@
         <div
             class="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-4">
             <h1 class="text-2xl font-bold text-gray-900">Pilih Foto Anda</h1>
-            <div class="flex items-center gap-4 w-full sm:w-auto">
+            <div class="flex flex-wrap sm:flex-nowrap items-center justify-end gap-3 w-full sm:w-auto">
                 <input type="text" id="projectId" placeholder="Project ID / Nama Klien"
                     class="border border-gray-300 rounded-md px-3 py-2 w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-blue-500"
                     required>
-                <div class="bg-blue-100 text-blue-800 font-semibold px-4 py-2 rounded-full whitespace-nowrap">
+                <div id="selectedCounterBadge" class="bg-blue-100 text-blue-800 font-semibold px-4 py-2 rounded-full whitespace-nowrap text-sm sm:text-base">
                     Terpilih: <span id="selectedCount">0</span>
                 </div>
-                <button id="submitBtnHeader" onclick="submitSelection()"
-                    class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-full shadow-md transition duration-200 flex items-center gap-2 hidden">
+                <button id="editedFolderBtn" type="button" onclick="toggleGalleryMode()"
+                    class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded-full shadow-md transition duration-200 flex items-center gap-2 hidden whitespace-nowrap text-sm sm:text-base">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z">
+                        </path>
+                    </svg>
+                    <span id="editedFolderBtnText">Lihat Hasil Edit</span>
+                </button>
+                <button id="submitBtnHeader" type="button" onclick="submitSelection()"
+                    class="bg-blue-600 hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold py-2 px-5 rounded-full shadow-md transition duration-200 flex items-center gap-2 hidden whitespace-nowrap text-sm sm:text-base">
                     <span>Kirim Pilihan</span>
-                    <div id="submitLoaderHeader" class="loader hidden" style="width: 16px; height: 16px; border-width: 2px; border-top-color: white;"></div>
+                    <div id="submitLoaderHeader" class="loader hidden"
+                        style="width: 16px; height: 16px; border-width: 2px; border-top-color: white;"></div>
                 </button>
             </div>
         </div>
     </header>
 
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- Banner Mode Hasil Edit -->
+        <div id="editedBanner" class="hidden mb-6 bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div>
+                <h2 class="text-lg font-bold text-emerald-900">Hasil Foto Sudah Diedit</h2>
+                <p class="text-sm text-emerald-700">Klik tombol preview untuk melihat ukuran penuh, atau ikon download untuk mengunduh foto.</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <a id="editedDriveExternalLink" href="#" target="_blank" rel="noopener noreferrer"
+                    class="px-3 py-2 bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-100 rounded-lg text-sm font-medium transition">
+                    Buka di Google Drive
+                </a>
+                <button type="button" onclick="toggleGalleryMode()"
+                    class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold transition">
+                    Kembali ke Pilih Foto
+                </button>
+            </div>
+        </div>
 
         <!-- Pesan Status / Loading -->
         <div id="statusMessage" class="hidden mb-6 p-4 rounded-md text-center"></div>
@@ -102,28 +133,44 @@
 
         <!-- Tombol Submit -->
         <div class="mt-12 flex justify-center">
-            <button id="submitBtn" onclick="submitSelection()"
-                class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg shadow-lg transition duration-200 flex items-center gap-2 hidden">
+            <button id="submitBtn" type="button" onclick="submitSelection()"
+                class="bg-blue-600 hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold py-3 px-8 rounded-lg shadow-lg transition duration-200 flex items-center gap-2 hidden">
                 <span>Kirim Pilihan ke Editor</span>
-                <div id="submitLoader" class="loader hidden" style="width: 20px; height: 20px; border-width: 3px;">
+                <div id="submitLoader" class="loader hidden"
+                    style="width: 20px; height: 20px; border-width: 3px; border-top-color: white;">
                 </div>
             </button>
         </div>
     </main>
 
     <!-- Modal Preview Gambar / Video -->
-    <div id="imageModal" class="fixed inset-0 z-50 hidden bg-black bg-opacity-90 flex items-center justify-center p-4">
-        <button onclick="closeModal()" class="absolute top-4 right-4 text-white hover:text-gray-300 z-50">
-            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <div id="imageModal" onclick="handleModalBackdropClick(event)"
+        class="fixed inset-0 z-50 hidden bg-black bg-opacity-90 flex flex-col items-center justify-center p-4">
+        <button type="button" onclick="closeModal()" aria-label="Tutup Preview"
+            class="absolute top-4 right-4 text-white hover:text-gray-300 z-50 bg-black bg-opacity-50 rounded-full p-2 transition">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
             </svg>
         </button>
-        <div id="modalContentContainer" class="max-h-full max-w-full w-full flex items-center justify-center">
+        <div id="modalContentContainer" class="max-h-[82vh] max-w-full w-full flex items-center justify-center">
             <!-- Isi modal (img atau iframe) akan dirender di sini via JS -->
         </div>
+        <p id="modalCaption" class="mt-3 text-white text-sm font-medium text-center truncate max-w-[90vw]"></p>
     </div>
 
     <script>
+        const FALLBACK_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%239CA3AF'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z'/></svg>";
+
+        // Escape karakter HTML untuk mencegah XSS dan kerusakan atribut kutip (" / ')
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         // Helper untuk ekstrak ID dari link Google Drive
         function extractGoogleDriveId(input) {
             if (!input || typeof input !== 'string') return '';
@@ -152,18 +199,89 @@
 
         function getGoogleDriveImageUrl(linkOrId, size = 'w600') {
             const id = extractGoogleDriveId(linkOrId);
-            if (!id) return '';
-            return `https://drive.google.com/thumbnail?id=${id}&sz=${size}`;
+            if (!id) return FALLBACK_SVG;
+            return `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=${encodeURIComponent(size)}`;
         }
 
-        function getGoogleDriveFallbackUrl(linkOrId) {
+        function getGoogleDriveFallbackUrl(linkOrId, size = 'w600') {
             const id = extractGoogleDriveId(linkOrId);
-            if (!id) return '';
-            return `https://lh3.googleusercontent.com/d/${id}`;
+            if (!id) return FALLBACK_SVG;
+            return `https://lh3.googleusercontent.com/d/${encodeURIComponent(id)}=${encodeURIComponent(size)}`;
+        }
+
+        // Fallback bertingkat tanpa risiko infinite loop pada event onerror
+        function handleDriveImgError(imgEl) {
+            const fileId = imgEl.dataset.fileId || '';
+            const size = imgEl.dataset.size || 'w600';
+            const step = parseInt(imgEl.dataset.fallbackStep || '0', 10);
+
+            if (!fileId) {
+                imgEl.onerror = null;
+                imgEl.src = FALLBACK_SVG;
+                return;
+            }
+
+            if (step === 0) {
+                imgEl.dataset.fallbackStep = '1';
+                const thumbEndpoint = getGoogleDriveImageUrl(fileId, size);
+                if (imgEl.src !== thumbEndpoint) {
+                    imgEl.src = thumbEndpoint;
+                    return;
+                }
+            }
+
+            if (step <= 1) {
+                imgEl.dataset.fallbackStep = '2';
+                const lh3Sized = getGoogleDriveFallbackUrl(fileId, size);
+                if (imgEl.src !== lh3Sized) {
+                    imgEl.src = lh3Sized;
+                    return;
+                }
+            }
+
+            if (step <= 2) {
+                imgEl.dataset.fallbackStep = '3';
+                const lh3Raw = `https://lh3.googleusercontent.com/d/${encodeURIComponent(fileId)}`;
+                if (imgEl.src !== lh3Raw) {
+                    imgEl.src = lh3Raw;
+                    return;
+                }
+            }
+
+            imgEl.onerror = null;
+            imgEl.classList.remove('object-cover');
+            imgEl.classList.add('object-contain', 'p-8');
+            imgEl.src = FALLBACK_SVG;
+        }
+
+        // Helper request JSON ke Apps Script dengan pesan error yang ramah jika respons bukan JSON
+        async function fetchAppsScriptJson(url, options) {
+            const response = await fetch(url, options);
+            const rawText = await response.text();
+            try {
+                return JSON.parse(rawText);
+            } catch (e) {
+                if (rawText.includes('accounts.google.com') || rawText.includes('<!DOCTYPE html')) {
+                    throw new Error('Akses Google Apps Script ditolak atau URL tidak valid. Pastikan Web App di-deploy dengan akses "Anyone" (Siapa saja).');
+                }
+                throw new Error('Respons server tidak valid.');
+            }
         }
 
         let photos = [];
-        let selectedPhotos = new Map(); // fileId -> { fileName, note }
+        let editedPhotos = [];
+        let editedPhotosLoaded = false;
+        let galleryMode = 'raw'; // 'raw' | 'edited'
+        let photoMap = new Map(); // cleanId -> photo object
+        let selectedPhotos = new Map(); // fileId -> { fileId, fileName, note }
+
+        function getActiveProjectId() {
+            if (CONFIG.PROJECT_ID) return CONFIG.PROJECT_ID;
+            const urlParams = new URLSearchParams(window.location.search);
+            const sessionParam = urlParams.get('session');
+            if (sessionParam) return sessionParam.trim();
+            return document.getElementById('projectId').value.trim();
+        }
 
         // Fungsi untuk mengambil foto dari Google Drive via backend Apps Script
         async function fetchPhotos() {
@@ -179,19 +297,16 @@
             loader.classList.remove('hidden');
 
             try {
-                const urlParams = new URLSearchParams(window.location.search);
-                const projectId = urlParams.get('session') || document.getElementById('projectId').value.trim();
+                const projectId = getActiveProjectId();
 
-                const response = await fetch(CONFIG.APPS_SCRIPT_URL, {
+                const result = await fetchAppsScriptJson(CONFIG.APPS_SCRIPT_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify({ action: 'getPhotos', folderId: CONFIG.FOLDER_ID, projectId: projectId })
                 });
 
-                const result = await response.json();
-
                 if (result.status === 'success') {
-                    photos = result.data;
+                    photos = Array.isArray(result.data) ? result.data : [];
 
                     if (photos.length === 0) {
                         showStatus('Tidak ada foto ditemukan di folder tersebut.', 'info');
@@ -201,7 +316,7 @@
                         document.getElementById('submitBtnHeader').classList.remove('hidden');
                     }
                 } else {
-                    throw new Error(result.message);
+                    throw new Error(result.message || 'Gagal mengambil daftar foto.');
                 }
             } catch (error) {
                 console.error('Error fetching photos:', error);
@@ -211,22 +326,168 @@
             }
         }
 
-        // Render galeri foto
-        function renderGallery() {
+        // Switch antara Galeri Foto Asli ('raw') dan Hasil Edit ('edited')
+        async function toggleGalleryMode() {
+            if (!CONFIG.EDITED_FOLDER_ID) return;
+
+            const btn = document.getElementById('editedFolderBtn');
+            const btnText = document.getElementById('editedFolderBtnText');
+            const editedBanner = document.getElementById('editedBanner');
+            const submitBtn = document.getElementById('submitBtn');
+            const submitBtnHeader = document.getElementById('submitBtnHeader');
+            const counterBadge = document.getElementById('selectedCounterBadge');
+            const statusDiv = document.getElementById('statusMessage');
+
+            statusDiv.classList.add('hidden');
+
+            if (galleryMode === 'raw') {
+                galleryMode = 'edited';
+                btn.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
+                btn.classList.add('bg-gray-700', 'hover:bg-gray-800');
+                btnText.textContent = 'Kembali ke Pilih Foto';
+
+                editedBanner.classList.remove('hidden');
+                submitBtn.classList.add('hidden');
+                submitBtnHeader.classList.add('hidden');
+                counterBadge.classList.add('hidden');
+
+                if (!editedPhotosLoaded) {
+                    await fetchEditedPhotos();
+                } else {
+                    if (editedPhotos.length === 0) {
+                        document.getElementById('galleryGrid').innerHTML = '';
+                        showStatus('Belum ada foto di folder hasil edit.', 'info');
+                    } else {
+                        renderEditedGallery();
+                    }
+                }
+            } else {
+                galleryMode = 'raw';
+                btn.classList.remove('bg-gray-700', 'hover:bg-gray-800');
+                btn.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
+                btnText.textContent = 'Lihat Hasil Edit';
+
+                editedBanner.classList.add('hidden');
+                counterBadge.classList.remove('hidden');
+
+                if (photos.length === 0) {
+                    document.getElementById('galleryGrid').innerHTML = '';
+                    showStatus('Tidak ada foto ditemukan di folder tersebut.', 'info');
+                } else {
+                    submitBtn.classList.remove('hidden');
+                    submitBtnHeader.classList.remove('hidden');
+                    renderGallery();
+                }
+            }
+        }
+
+        async function fetchEditedPhotos() {
             const grid = document.getElementById('galleryGrid');
-            grid.innerHTML = photos.map(photo => {
-                const cleanId = extractGoogleDriveId(photo.id);
-                photo.id = cleanId; // Pastikan menggunakan ID murni
-                
-                let thumbUrl = photo.thumbnailLink;
-                // Jika thumbnail link adalah link web drive, konversi menjadi url thumbnail
+            const loader = document.getElementById('loadingIndicator');
+
+            grid.innerHTML = '';
+            loader.classList.remove('hidden');
+
+            try {
+                const result = await fetchAppsScriptJson(CONFIG.APPS_SCRIPT_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: 'getEditedPhotos', folderId: CONFIG.EDITED_FOLDER_ID })
+                });
+
+                if (result.status === 'success') {
+                    editedPhotos = Array.isArray(result.data) ? result.data : [];
+                    editedPhotosLoaded = true;
+
+                    if (editedPhotos.length === 0) {
+                        showStatus('Belum ada foto di folder hasil edit.', 'info');
+                    } else {
+                        renderEditedGallery();
+                    }
+                } else {
+                    throw new Error(result.message || 'Gagal mengambil foto hasil edit.');
+                }
+            } catch (error) {
+                console.error('Error fetching edited photos:', error);
+                showStatus('Gagal memuat hasil edit: ' + error.message, 'error');
+            } finally {
+                loader.classList.add('hidden');
+            }
+        }
+
+        function renderEditedGallery() {
+            const grid = document.getElementById('galleryGrid');
+            photoMap.clear();
+
+            grid.innerHTML = editedPhotos.map(photo => {
+                const cleanId = extractGoogleDriveId(String(photo.id || ''));
+                photo.id = cleanId;
+                photo.name = String(photo.name ?? 'Tanpa Nama');
+                photoMap.set(cleanId, photo);
+
+                let thumbUrl = typeof photo.thumbnailLink === 'string' ? photo.thumbnailLink.trim() : '';
                 if (!thumbUrl || thumbUrl.includes('drive.google.com/file') || thumbUrl.includes('drive.google.com/open') || thumbUrl.includes('drive.google.com/uc')) {
                     thumbUrl = getGoogleDriveImageUrl(cleanId, 'w600');
                 }
-                const fallbackUrl = getGoogleDriveFallbackUrl(cleanId);
-                const isVideo = photo.mimeType && photo.mimeType.startsWith('video/');
-                
-                // Badge Status
+
+                const isVideo = Boolean(photo.mimeType && String(photo.mimeType).startsWith('video/'));
+                const playIconHtml = isVideo
+                    ? `<div class="absolute inset-0 flex items-center justify-center z-10 pointer-events-none"><svg class="w-16 h-16 text-white opacity-80" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path></svg></div>`
+                    : '';
+
+                const safeId = escapeHtml(cleanId);
+                const safeName = escapeHtml(photo.name);
+                const safeThumbUrl = escapeHtml(thumbUrl);
+
+                return `
+                <div class="relative group bg-white rounded-xl shadow-sm border border-emerald-200 overflow-hidden hover:shadow-md transition">
+                    <div class="absolute top-2 right-2 px-2.5 py-0.5 bg-emerald-600 text-white text-xs font-bold rounded-full z-20 shadow pointer-events-none">Edited</div>
+                    <div class="relative h-48 w-full bg-gray-100 overflow-hidden cursor-pointer" data-id="${safeId}" onclick="openModal(this.dataset.id, event)">
+                        <img src="${safeThumbUrl}" alt="${safeName}"
+                            data-file-id="${safeId}" data-size="w600" data-fallback-step="0"
+                            referrerpolicy="no-referrer" loading="lazy"
+                            class="w-full h-full object-cover"
+                            onerror="handleDriveImgError(this)">
+                        ${playIconHtml}
+                        <div class="absolute bottom-2 right-2 flex gap-2 z-20">
+                            <button type="button" data-id="${safeId}" onclick="downloadPhoto(this.dataset.id, event)" class="bg-black bg-opacity-60 hover:bg-opacity-80 text-white p-2 rounded-full transition" title="Download">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                            </button>
+                            <button type="button" data-id="${safeId}" onclick="openModal(this.dataset.id, event)" class="bg-black bg-opacity-60 hover:bg-opacity-80 text-white p-2 rounded-full transition" title="Preview">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"></path></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="p-3 flex items-center justify-between gap-2">
+                        <p class="text-sm font-medium text-gray-900 truncate" title="${safeName}">${safeName}</p>
+                        <button type="button" data-id="${safeId}" onclick="downloadPhoto(this.dataset.id, event)" class="text-emerald-600 hover:text-emerald-800 text-xs font-semibold whitespace-nowrap">
+                            Download
+                        </button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        // Render galeri foto
+        function renderGallery() {
+            const grid = document.getElementById('galleryGrid');
+            photoMap.clear();
+
+            grid.innerHTML = photos.map(photo => {
+                const cleanId = extractGoogleDriveId(String(photo.id || ''));
+                photo.id = cleanId;
+                photo.name = String(photo.name ?? 'Tanpa Nama');
+                photoMap.set(cleanId, photo);
+
+                let thumbUrl = typeof photo.thumbnailLink === 'string' ? photo.thumbnailLink.trim() : '';
+                if (!thumbUrl || thumbUrl.includes('drive.google.com/file') || thumbUrl.includes('drive.google.com/open') || thumbUrl.includes('drive.google.com/uc')) {
+                    thumbUrl = getGoogleDriveImageUrl(cleanId, 'w600');
+                }
+
+                const isVideo = Boolean(photo.mimeType && String(photo.mimeType).startsWith('video/'));
+
+                // Status foto yang sudah pernah dikirim
                 let badgeHtml = '';
                 let isSubmitted = false;
                 if (photo.status) {
@@ -234,50 +495,68 @@
                     let badgeColor = 'bg-yellow-500';
                     if (photo.status === 'In Progress') badgeColor = 'bg-purple-500';
                     if (photo.status === 'Done') badgeColor = 'bg-green-500';
-                    badgeHtml = `<div class="absolute top-2 right-2 px-3 py-1 ${badgeColor} text-white text-xs font-bold rounded-full z-30 shadow-md">${photo.status}</div>`;
+                    badgeHtml = `<div class="absolute top-2 right-2 px-3 py-1 ${badgeColor} text-white text-xs font-bold rounded-full z-30 shadow-md pointer-events-none">${escapeHtml(photo.status)}</div>`;
                 }
 
-                const playIconHtml = isVideo ? `<div class="absolute inset-0 flex items-center justify-center z-10 pointer-events-none"><svg class="w-16 h-16 text-white opacity-80" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path></svg></div>` : '';
+                const isCurrentlySelected = !isSubmitted && selectedPhotos.has(cleanId);
+                const currentNote = isSubmitted
+                    ? String(photo.note ?? '')
+                    : (isCurrentlySelected ? selectedPhotos.get(cleanId).note : String(photo.note ?? ''));
 
-                // Input Checkbox state (disabled jika sudah disubmit)
-                const disabledAttr = isSubmitted ? 'disabled checked' : '';
-                
-                // Jika disubmit, tidak perlu indicator hover (tapi biarkan checked)
-                const indClass = isSubmitted ? 'opacity-100 bg-blue-500 border-blue-500' : 'opacity-0 bg-white border-gray-300';
-                const checkIconClass = isSubmitted ? '' : 'hidden';
+                const playIconHtml = isVideo
+                    ? `<div class="absolute inset-0 flex items-center justify-center z-10 pointer-events-none"><svg class="w-16 h-16 text-white opacity-80" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path></svg></div>`
+                    : '';
+
+                const checkedAttr = (isSubmitted || isCurrentlySelected) ? 'checked' : '';
+                const disabledAttr = isSubmitted ? 'disabled' : '';
+
+                const indClass = (isSubmitted || isCurrentlySelected)
+                    ? 'opacity-100 bg-blue-500 border-blue-500'
+                    : 'opacity-90 sm:opacity-0 sm:group-hover:opacity-100 bg-white/90 border-gray-400';
+                const checkIconClass = (isSubmitted || isCurrentlySelected) ? '' : 'hidden';
+
+                const safeId = escapeHtml(cleanId);
+                const safeName = escapeHtml(photo.name);
+                const safeThumbUrl = escapeHtml(thumbUrl);
+                const safeNote = escapeHtml(currentNote);
 
                 return `
                 <div class="relative group bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition">
                     ${badgeHtml}
-                    <label class="cursor-pointer block relative ${isSubmitted ? 'pointer-events-none' : ''}">
-                        <input type="checkbox" class="photo-checkbox hidden" id="chk_${photo.id}" onchange="toggleSelection('${photo.id}', '${photo.name.replace(/'/g, "\\'")}')" ${disabledAttr}>
-                        <div class="absolute inset-0 border-4 border-transparent transition-colors z-10 pointer-events-none rounded-t-xl ${isSubmitted ? 'border-blue-500 bg-blue-500 bg-opacity-10' : ''}"></div>
-                        
-                        <div class="relative h-48 w-full bg-gray-100 overflow-hidden">
-                            <img src="${thumbUrl}" alt="${photo.name}" class="w-full h-full object-cover" loading="lazy" onerror="if(this.src !== '${fallbackUrl}') { this.src = '${fallbackUrl}'; }">
+                    <div class="relative h-48 w-full bg-gray-100 overflow-hidden">
+                        <label class="${isSubmitted ? 'cursor-default pointer-events-none' : 'cursor-pointer'} block w-full h-full relative">
+                            <input type="checkbox" class="photo-checkbox hidden" id="chk_${safeId}" data-id="${safeId}" onchange="toggleSelection(this.dataset.id)" ${checkedAttr} ${disabledAttr}>
+                            <div class="absolute inset-0 border-4 border-transparent transition-colors z-10 pointer-events-none rounded-t-xl ${isSubmitted ? 'border-blue-500 bg-blue-500 bg-opacity-10' : ''}"></div>
+                            <img src="${safeThumbUrl}" alt="${safeName}"
+                                data-file-id="${safeId}" data-size="w600" data-fallback-step="0"
+                                referrerpolicy="no-referrer" loading="lazy"
+                                class="w-full h-full object-cover"
+                                onerror="handleDriveImgError(this)">
                             ${playIconHtml}
-                            
-                            <!-- Action Buttons -->
-                            <div class="absolute bottom-2 right-2 flex gap-2 z-20 pointer-events-auto">
-                                <!-- Tombol Download -->
-                                <button type="button" onclick="downloadPhoto('${photo.id}', event)" class="bg-black bg-opacity-60 hover:bg-opacity-80 text-white p-2 rounded-full transition" title="Download">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                                </button>
-                                <!-- Tombol Preview -->
-                                <button type="button" onclick="openModal('${photo.id}', event)" class="bg-black bg-opacity-60 hover:bg-opacity-80 text-white p-2 rounded-full transition" title="Preview">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"></path></svg>
-                                </button>
-                            </div>
+                        </label>
+
+                        <!-- Action Buttons (di luar <label> agar valid HTML & tidak memicu toggle di HP) -->
+                        <div class="absolute bottom-2 right-2 flex gap-2 z-20">
+                            <button type="button" data-id="${safeId}" onclick="downloadPhoto(this.dataset.id, event)" class="bg-black bg-opacity-60 hover:bg-opacity-80 text-white p-2 rounded-full transition" title="Download">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                            </button>
+                            <button type="button" data-id="${safeId}" onclick="openModal(this.dataset.id, event)" class="bg-black bg-opacity-60 hover:bg-opacity-80 text-white p-2 rounded-full transition" title="Preview">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"></path></svg>
+                            </button>
                         </div>
-                    </label>
-                    <div class="p-4">
-                        <p class="text-sm font-medium text-gray-900 truncate mb-2" title="${photo.name}">${photo.name}</p>
-                        <input type="text" id="note_${photo.id}" placeholder="${isSubmitted ? 'Tidak ada catatan' : 'Catatan edit (opsional)...'}" 
-                            class="w-full text-sm border-b border-gray-300 focus:border-blue-500 focus:outline-none py-1 bg-transparent transition ${isSubmitted ? 'text-gray-500 cursor-not-allowed' : ''}"
-                            onchange="updateNote('${photo.id}', this.value)" value="${photo.note || ''}" ${isSubmitted ? 'readonly' : ''}>
                     </div>
+
+                    <div class="p-4">
+                        <p class="text-sm font-medium text-gray-900 truncate mb-2" title="${safeName}">${safeName}</p>
+                        <input type="text" id="note_${safeId}" data-id="${safeId}"
+                            placeholder="${isSubmitted ? 'Tidak ada catatan' : 'Catatan edit (opsional)...'}"
+                            class="w-full text-sm border-b border-gray-300 focus:border-blue-500 focus:outline-none py-1 bg-transparent transition ${isSubmitted ? 'text-gray-500 cursor-not-allowed' : ''}"
+                            oninput="updateNote(this.dataset.id, this.value)"
+                            value="${safeNote}" ${isSubmitted ? 'readonly' : ''}>
+                    </div>
+
                     <!-- Indikator Check -->
-                    <div id="ind_${photo.id}" class="absolute top-2 left-2 w-6 h-6 border-2 rounded-full flex items-center justify-center group-hover:opacity-100 transition shadow-sm check-indicator pointer-events-none z-20 ${indClass}">
+                    <div id="ind_${safeId}" class="absolute top-2 left-2 w-6 h-6 border-2 rounded-full flex items-center justify-center transition shadow-sm check-indicator pointer-events-none z-20 ${indClass}">
                         <svg class="w-4 h-4 text-white ${checkIconClass}" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
                     </div>
                 </div>
@@ -285,26 +564,32 @@
             }).join('');
         }
 
-        // Handle checkbox perubahan
-        function toggleSelection(fileId, fileName) {
-            const isChecked = document.getElementById(`chk_${fileId}`).checked;
+        // Handle perubahan checkbox pilihan foto
+        function toggleSelection(fileId) {
+            const photo = photoMap.get(fileId);
+            if (!photo || photo.status) return;
+
+            const chkEl = document.getElementById(`chk_${fileId}`);
             const indicator = document.getElementById(`ind_${fileId}`);
-            const checkIcon = indicator.querySelector('svg');
             const noteInput = document.getElementById(`note_${fileId}`);
+            if (!chkEl || !indicator) return;
+
+            const isChecked = chkEl.checked;
+            const checkIcon = indicator.querySelector('svg');
 
             if (isChecked) {
-                indicator.classList.remove('opacity-0', 'border-gray-300', 'bg-white');
-                indicator.classList.add('bg-blue-500', 'border-blue-500');
+                indicator.classList.remove('opacity-90', 'sm:opacity-0', 'border-gray-400', 'bg-white/90');
+                indicator.classList.add('opacity-100', 'bg-blue-500', 'border-blue-500');
                 checkIcon.classList.remove('hidden');
 
                 selectedPhotos.set(fileId, {
                     fileId: fileId,
-                    fileName: fileName,
-                    note: noteInput.value
+                    fileName: photo.name,
+                    note: noteInput ? noteInput.value.trim() : ''
                 });
             } else {
-                indicator.classList.add('opacity-0', 'border-gray-300', 'bg-white');
-                indicator.classList.remove('bg-blue-500', 'border-blue-500');
+                indicator.classList.add('opacity-90', 'sm:opacity-0', 'border-gray-400', 'bg-white/90');
+                indicator.classList.remove('opacity-100', 'bg-blue-500', 'border-blue-500');
                 checkIcon.classList.add('hidden');
 
                 selectedPhotos.delete(fileId);
@@ -312,12 +597,17 @@
             updateCounter();
         }
 
-        // Update catatan pada foto yang sudah dipilih
+        // Update catatan secara real-time saat diketik
         function updateNote(fileId, note) {
+            const trimmedNote = String(note ?? '');
             if (selectedPhotos.has(fileId)) {
                 const data = selectedPhotos.get(fileId);
-                data.note = note;
+                data.note = trimmedNote.trim();
                 selectedPhotos.set(fileId, data);
+            }
+            const photo = photoMap.get(fileId);
+            if (photo && !photo.status) {
+                photo.note = trimmedNote;
             }
         }
 
@@ -327,50 +617,81 @@
 
         // Modal Preview
         function openModal(fileId, event) {
-            event.preventDefault(); // Mencegah checkbox terklik
-            const photo = photos.find(p => p.id === fileId);
-            if (photo) {
-                const isVideo = photo.mimeType && photo.mimeType.startsWith('video/');
-                const container = document.getElementById('modalContentContainer');
-                
-                if (isVideo) {
-                    container.innerHTML = `<iframe src="https://drive.google.com/file/d/${photo.id}/preview" class="w-full h-[80vh] md:w-[80vw] border-0 rounded-lg shadow-xl" allow="autoplay"></iframe>`;
-                } else {
-                    const previewUrl = getGoogleDriveImageUrl(photo.id, 'w1920');
-                    const fallbackUrl = getGoogleDriveFallbackUrl(photo.id);
-                    container.innerHTML = `
-                        <div class="relative max-h-[85vh] max-w-[90vw] flex items-center justify-center">
-                            <img src="${previewUrl}" alt="Preview" 
-                                 class="max-h-[85vh] max-w-[90vw] object-contain rounded shadow-2xl transition duration-300"
-                                 onerror="if(this.src !== '${fallbackUrl}') { this.src = '${fallbackUrl}'; }">
-                        </div>`;
-                }
-                
-                document.getElementById('imageModal').classList.remove('hidden');
+            if (event) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            const photo = photoMap.get(fileId);
+            if (!photo) return;
+
+            const isVideo = Boolean(photo.mimeType && String(photo.mimeType).startsWith('video/'));
+            const container = document.getElementById('modalContentContainer');
+            const caption = document.getElementById('modalCaption');
+            const safeId = escapeHtml(photo.id);
+            const safeName = escapeHtml(photo.name);
+
+            caption.textContent = photo.name;
+
+            if (isVideo) {
+                container.innerHTML = `<iframe src="https://drive.google.com/file/d/${encodeURIComponent(photo.id)}/preview" class="w-full h-[78vh] md:w-[80vw] border-0 rounded-lg shadow-xl" allow="autoplay; fullscreen"></iframe>`;
+            } else {
+                const previewUrl = escapeHtml(getGoogleDriveImageUrl(photo.id, 'w1920'));
+                container.innerHTML = `
+                    <div class="relative max-h-[80vh] max-w-[92vw] flex items-center justify-center">
+                        <img src="${previewUrl}" alt="${safeName}"
+                             data-file-id="${safeId}" data-size="w1920" data-fallback-step="1"
+                             referrerpolicy="no-referrer"
+                             class="max-h-[80vh] max-w-[92vw] object-contain rounded shadow-2xl transition duration-300"
+                             onerror="handleDriveImgError(this)">
+                    </div>`;
+            }
+
+            document.getElementById('imageModal').classList.remove('hidden');
+        }
+
+        function handleModalBackdropClick(event) {
+            if (event.target.id === 'imageModal' || event.target.id === 'modalContentContainer') {
+                closeModal();
             }
         }
 
         function closeModal() {
             document.getElementById('imageModal').classList.add('hidden');
             document.getElementById('modalContentContainer').innerHTML = '';
+            document.getElementById('modalCaption').textContent = '';
         }
 
+        // Tutup modal preview dengan tombol Escape
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                const modal = document.getElementById('imageModal');
+                if (modal && !modal.classList.contains('hidden')) {
+                    closeModal();
+                }
+            }
+        });
+
+        // Download file Google Drive secara stabil (tidak terputus oleh timeout iframe 3 detik / X-Frame-Options)
         function downloadPhoto(fileId, event) {
-            event.preventDefault(); // Mencegah checkbox terklik
-            
-            // Menggunakan iframe tersembunyi agar tidak memicu aplikasi Google Drive terbuka di HP
-            const iframe = document.createElement('iframe');
-            iframe.style.display = 'none';
-            iframe.src = `https://drive.google.com/uc?export=download&id=${fileId}`;
-            document.body.appendChild(iframe);
-            
-            // Hapus iframe setelah beberapa saat agar DOM tetap bersih
-            setTimeout(() => {
-                document.body.removeChild(iframe);
-            }, 3000);
+            if (event) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            const cleanId = extractGoogleDriveId(fileId);
+            if (!cleanId) return;
+
+            const downloadUrl = `https://drive.google.com/uc?export=download&id=${encodeURIComponent(cleanId)}`;
+            const link = document.createElement('a');
+            link.href = downloadUrl;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.setAttribute('download', '');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
         }
 
-        // Menampilkan pesan status (sukses/error)
+        // Menampilkan pesan status (sukses/error/info)
         function showStatus(message, type) {
             const statusDiv = document.getElementById('statusMessage');
             statusDiv.textContent = message;
@@ -387,8 +708,7 @@
 
         // Submit data ke Google Apps Script
         async function submitSelection() {
-            const urlParams = new URLSearchParams(window.location.search);
-            const projectId = urlParams.get('session') || document.getElementById('projectId').value.trim();
+            const projectId = getActiveProjectId();
 
             if (!projectId) {
                 alert('Silakan masukkan Project ID atau Nama Klien terlebih dahulu.');
@@ -410,23 +730,22 @@
             const loader = document.getElementById('submitLoader');
             const btnHeader = document.getElementById('submitBtnHeader');
             const loaderHeader = document.getElementById('submitLoaderHeader');
-            
+
             btn.disabled = true;
             btnHeader.disabled = true;
             loader.classList.remove('hidden');
             loaderHeader.classList.remove('hidden');
             document.getElementById('statusMessage').classList.add('hidden');
 
+            const submittedItems = Array.from(selectedPhotos.values());
             const payload = {
                 action: 'submitSelection',
                 projectId: projectId,
-                selections: Array.from(selectedPhotos.values())
+                selections: submittedItems
             };
 
             try {
-                // Menggunakan mode 'no-cors' atau 'cors' tergantung setup GAS. 
-                // POST ke GAS disarankan menggunakan text/plain agar tidak memicu OPTIONS preflight yg rumit
-                const response = await fetch(CONFIG.APPS_SCRIPT_URL, {
+                const result = await fetchAppsScriptJson(CONFIG.APPS_SCRIPT_URL, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'text/plain;charset=utf-8',
@@ -434,19 +753,22 @@
                     body: JSON.stringify(payload)
                 });
 
-                const result = await response.json();
-
                 if (result.status === 'success') {
-                    showStatus('Berhasil! Pilihan foto Anda telah dikirim ke Editor.', 'success');
-                    // Reset pilihan
+                    // Kunci foto yang baru dikirim menjadi status 'Pending' dan pertahankan semua catatan
+                    submittedItems.forEach(item => {
+                        const photo = photoMap.get(item.fileId);
+                        if (photo) {
+                            photo.status = 'Pending';
+                            photo.note = item.note || '';
+                        }
+                    });
+
                     selectedPhotos.clear();
                     updateCounter();
-                    document.querySelectorAll('.photo-checkbox').forEach(chk => {
-                        if (chk.checked) chk.click(); // Uncheck
-                    });
-                    document.querySelectorAll('input[type="text"]').forEach(inp => {
-                        if (inp.id !== 'projectId') inp.value = '';
-                    });
+                    renderGallery();
+
+                    showStatus(`Berhasil! ${submittedItems.length} foto pilihan Anda telah dikirim ke Editor.`, 'success');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
                 } else {
                     throw new Error(result.message || 'Terjadi kesalahan tidak diketahui.');
                 }
@@ -463,19 +785,39 @@
         }
 
         function startSession() {
-            let session = document.getElementById('setupSession').value.trim();
-            if (!session) {
+            const rawInput = document.getElementById('setupSession').value.trim();
+            if (!rawInput) {
                 alert('Harap isi Project ID');
                 return;
             }
-            const cleanSession = extractGoogleDriveId(session);
-            if (cleanSession) session = cleanSession;
 
-            const currentApi = encodeURIComponent(CONFIG.APPS_SCRIPT_URL);
-            window.location.href = `?session=${encodeURIComponent(session)}&api=${currentApi}`;
+            let session = rawInput;
+            let api = CONFIG.APPS_SCRIPT_URL;
+
+            // Jika klien menempelkan link penuh (?session=...&api=...), ekstrak parameternya secara otomatis
+            if (rawInput.includes('session=') || /^https?:\/\//i.test(rawInput)) {
+                try {
+                    const parsedUrl = new URL(rawInput, window.location.href);
+                    const extractedSession = parsedUrl.searchParams.get('session');
+                    const extractedApi = parsedUrl.searchParams.get('api');
+                    if (extractedSession) session = extractedSession.trim();
+                    if (extractedApi) api = extractedApi.trim();
+                } catch (_) {
+                    // Abaikan dan gunakan rawInput sebagai Project ID
+                }
+            }
+
+            const targetUrl = new URL(window.location.href);
+            targetUrl.search = '';
+            targetUrl.hash = '';
+            targetUrl.searchParams.set('session', session);
+            if (api) {
+                targetUrl.searchParams.set('api', api);
+            }
+            window.location.href = targetUrl.toString();
         }
 
-        // Fungsi baru untuk mengambil konfigurasi project dari backend
+        // Mengambil konfigurasi project dari backend
         async function fetchProjectConfig(projectId) {
             const loader = document.getElementById('loadingIndicator');
             const statusDiv = document.getElementById('statusMessage');
@@ -484,33 +826,49 @@
             statusDiv.classList.add('hidden');
 
             try {
-                const response = await fetch(CONFIG.APPS_SCRIPT_URL, {
+                const cleanProjectId = projectId.trim();
+                const result = await fetchAppsScriptJson(CONFIG.APPS_SCRIPT_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ action: 'getProjectConfig', projectId: projectId })
+                    body: JSON.stringify({ action: 'getProjectConfig', projectId: cleanProjectId })
                 });
 
-                const result = await response.json();
+                if (result.status === 'success' && result.data) {
+                    CONFIG.PROJECT_ID = cleanProjectId;
+                    CONFIG.FOLDER_ID = extractGoogleDriveId(String(result.data.folderId || '')) || String(result.data.folderId || '').trim();
+                    CONFIG.EDITED_FOLDER_ID = extractGoogleDriveId(String(result.data.editedFolderId || '')) || String(result.data.editedFolderId || '').trim();
 
-                if (result.status === 'success') {
-                    // Berhasil menemukan project, pastikan FOLDER ID bersih
-                    CONFIG.FOLDER_ID = extractGoogleDriveId(result.data.folderId) || result.data.folderId;
+                    const editedBtn = document.getElementById('editedFolderBtn');
+                    const editedExternalLink = document.getElementById('editedDriveExternalLink');
+                    if (editedBtn) {
+                        if (CONFIG.EDITED_FOLDER_ID) {
+                            if (editedExternalLink) {
+                                editedExternalLink.href = `https://drive.google.com/drive/folders/${encodeURIComponent(CONFIG.EDITED_FOLDER_ID)}`;
+                            }
+                            editedBtn.classList.remove('hidden');
+                        } else {
+                            editedBtn.classList.add('hidden');
+                        }
+                    }
 
                     const projectIdInput = document.getElementById('projectId');
-                    projectIdInput.value = result.data.clientName ? `${projectId} - ${result.data.clientName}` : projectId;
+                    projectIdInput.value = result.data.clientName
+                        ? `${cleanProjectId} - ${result.data.clientName}`
+                        : cleanProjectId;
                     projectIdInput.readOnly = true;
                     projectIdInput.classList.add('bg-gray-100', 'cursor-not-allowed');
 
                     // Setelah dapat Folder ID, langsung ambil foto
                     fetchPhotos();
                 } else {
-                    throw new Error(result.message);
+                    throw new Error(result.message || 'Project ID tidak ditemukan.');
                 }
             } catch (error) {
                 loader.classList.add('hidden');
 
                 // Tampilkan modal agar bisa input ulang
                 document.getElementById('setupModal').classList.remove('hidden');
+                document.getElementById('setupSession').value = projectId.trim();
                 document.getElementById('setupError').innerText = error.message;
                 document.getElementById('setupError').classList.remove('hidden');
             }
@@ -523,25 +881,23 @@
             const sessionParam = urlParams.get('session');
 
             if (apiParam) {
-                CONFIG.APPS_SCRIPT_URL = apiParam;
+                CONFIG.APPS_SCRIPT_URL = apiParam.trim();
             }
 
-            // Jika API URL tidak ada, kita tidak bisa melakukan apa-apa.
+            // Jika API URL tidak ada, tampilkan pemberitahuan tautan tidak lengkap
             if (!CONFIG.APPS_SCRIPT_URL) {
                 document.getElementById('setupModal').classList.remove('hidden');
                 document.getElementById('setupSession').classList.add('hidden');
                 document.querySelector('label[for="setupSession"]').classList.add('hidden');
                 document.getElementById('startSessionBtn').classList.add('hidden');
-                document.getElementById('setupError').innerText = "Tautan tidak lengkap. Silakan gunakan link yang diberikan oleh fotografer Anda.";
+                document.getElementById('setupError').innerText = "Tautan tidak lengkap. Silakan gunakan link lengkap yang diberikan oleh fotografer Anda.";
                 document.getElementById('setupError').classList.remove('hidden');
                 return;
             }
 
-            if (sessionParam) {
-                // Ada parameter session di URL, kita tanya backend
-                fetchProjectConfig(sessionParam);
+            if (sessionParam && sessionParam.trim()) {
+                fetchProjectConfig(sessionParam.trim());
             } else {
-                // Tidak ada parameter, tampilkan form input
                 document.getElementById('setupModal').classList.remove('hidden');
             }
         });

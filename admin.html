@@ -31,10 +31,10 @@
 
 <body class="bg-gray-100 font-sans text-gray-800">
 
-    <!-- UBAH KONFIGURASI DI BAWAH INI -->
+    <!-- KONFIGURASI -->
     <script>
         const CONFIG = {
-            APPS_SCRIPT_URL: '' // Akan diisi dari localStorage
+            APPS_SCRIPT_URL: '' // Diisi otomatis dari localStorage setelah login
         };
     </script>
 
@@ -44,12 +44,14 @@
             <h2 class="text-2xl font-bold text-center mb-6 text-gray-800">Editor Login</h2>
             <div class="mb-4">
                 <label class="block text-gray-700 text-sm font-bold mb-2" for="apiUrlInput">URL Apps Script Anda</label>
-                <input type="text" id="apiUrlInput"
+                <input type="url" id="apiUrlInput"
                     class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="https://script.google.com/.../exec" onkeypress="if(event.key === 'Enter') loginEditor()">
+                    placeholder="https://script.google.com/macros/s/.../exec"
+                    onkeypress="if(event.key === 'Enter') loginEditor()">
+                <p class="text-xs text-gray-500 mt-2">URL hanya disimpan di browser perangkat Anda (localStorage).</p>
             </div>
             <p id="loginError" class="text-red-500 text-sm italic mb-4 hidden">URL tidak valid!</p>
-            <button onclick="loginEditor()"
+            <button type="button" onclick="loginEditor()"
                 class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline transition">Masuk</button>
         </div>
     </div>
@@ -59,23 +61,23 @@
 
         <!-- Navbar -->
         <header class="bg-white shadow">
-            <div class="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8 flex justify-between items-center">
+            <div class="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8 flex flex-wrap justify-between items-center gap-3">
                 <h1 class="text-2xl font-bold text-gray-900">Dashboard Editor</h1>
-                <div class="flex items-center gap-3">
-                    <button onclick="logoutEditor()"
-                        class="flex items-center gap-2 bg-red-100 hover:bg-red-200 text-red-700 px-4 py-2 rounded-md transition font-medium text-sm">
+                <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                    <button type="button" onclick="logoutEditor()"
+                        class="flex items-center gap-2 bg-red-100 hover:bg-red-200 text-red-700 px-3 sm:px-4 py-2 rounded-md transition font-medium text-sm">
                         Logout
                     </button>
-                    <button onclick="openCrudModal()"
-                        class="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md transition">
+                    <button type="button" onclick="openCrudModal()"
+                        class="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-3 sm:px-4 py-2 rounded-md transition text-sm sm:text-base">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4">
                             </path>
                         </svg>
                         Tambah Data
                     </button>
-                    <button onclick="fetchData()"
-                        class="flex items-center gap-2 bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-md transition">
+                    <button type="button" onclick="refreshAllData()"
+                        class="flex items-center gap-2 bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 sm:px-4 py-2 rounded-md transition text-sm sm:text-base">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15">
@@ -91,11 +93,11 @@
         <div class="bg-white border-b border-gray-200 shadow-sm relative z-10">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <nav class="-mb-px flex space-x-8" aria-label="Tabs">
-                    <button onclick="switchTab('selections')" id="tabSelections"
+                    <button type="button" onclick="switchTab('selections')" id="tabSelections"
                         class="border-blue-500 text-blue-600 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition">
                         Hasil Pilihan
                     </button>
-                    <button onclick="switchTab('projects')" id="tabProjects"
+                    <button type="button" onclick="switchTab('projects')" id="tabProjects"
                         class="border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition">
                         Master Projects
                     </button>
@@ -105,8 +107,12 @@
 
         <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
 
+            <!-- Pesan Error / Sukses Umum (Tampil di semua tab) -->
+            <div id="dashboardMessage" class="hidden mb-4 p-4 rounded-md text-center"></div>
+
             <!-- TAB: SELECTIONS -->
-            <div id="viewSelections"> <!-- Metrics Cards -->
+            <div id="viewSelections">
+                <!-- Metrics Cards -->
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
                     <div class="bg-white rounded-lg shadow p-4 border-l-4 border-blue-500">
                         <p class="text-sm text-gray-500 font-medium">Total Dipilih</p>
@@ -129,7 +135,11 @@
                 <!-- Filters & Search -->
                 <div
                     class="bg-white p-4 rounded-lg shadow mb-6 flex flex-col sm:flex-row gap-4 items-center justify-between">
-                    <div class="flex gap-2 w-full sm:w-auto">
+                    <div class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                        <select id="filterProject" onchange="updateMetrics(); renderTable()"
+                            class="border border-gray-300 rounded-md px-3 py-2 w-full sm:w-48 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="All">Semua Project</option>
+                        </select>
                         <select id="filterStatus" onchange="renderTable()"
                             class="border border-gray-300 rounded-md px-3 py-2 w-full sm:w-40 focus:outline-none focus:ring-2 focus:ring-blue-500">
                             <option value="All">Semua Status</option>
@@ -139,14 +149,11 @@
                         </select>
                     </div>
                     <div class="w-full sm:w-1/3">
-                        <input type="text" id="searchInput" onkeyup="renderTable()"
-                            placeholder="Cari Project ID atau Nama File..."
+                        <input type="text" id="searchInput" oninput="renderTable()"
+                            placeholder="Cari Project ID, Nama File, atau Catatan..."
                             class="w-full border border-gray-300 rounded-md px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
                     </div>
                 </div>
-
-                <!-- Pesan Error / Loading Umum -->
-                <div id="dashboardMessage" class="hidden mb-4 p-4 rounded-md text-center"></div>
 
                 <!-- Data Table -->
                 <div class="bg-white rounded-lg shadow overflow-hidden">
@@ -202,7 +209,7 @@
                 <!-- Header Master Project -->
                 <div class="flex justify-between items-center mb-6">
                     <h2 class="text-xl font-semibold text-gray-800">Daftar Master Project</h2>
-                    <button onclick="openProjectModal()"
+                    <button type="button" onclick="openProjectModal()"
                         class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md transition flex items-center gap-2">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4">
@@ -227,6 +234,9 @@
                                     <th scope="col"
                                         class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                         Folder ID Drive</th>
+                                    <th scope="col"
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Folder Hasil Edit</th>
                                     <th scope="col"
                                         class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                                         Aksi</th>
@@ -253,7 +263,7 @@
             <!-- END TAB: PROJECTS -->
 
             <!-- CRUD Modal for Selections -->
-            <div id="crudModal"
+            <div id="crudModal" onclick="if(event.target.id === 'crudModal') closeCrudModal()"
                 class="fixed inset-0 bg-gray-900 bg-opacity-75 z-50 flex items-center justify-center hidden">
                 <div class="bg-white p-6 rounded-xl shadow-xl max-w-md w-full mx-4">
                     <h3 id="crudModalTitle" class="text-xl font-bold text-gray-900 mb-4">Tambah Data</h3>
@@ -261,32 +271,36 @@
 
                     <div class="space-y-4">
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Project ID / Klien</label>
-                            <input type="text" id="crudProjectId"
+                            <label class="block text-sm font-medium text-gray-700 mb-1" for="crudProjectId">Project ID /
+                                Klien</label>
+                            <input type="text" id="crudProjectId" list="projectOptionsList"
                                 class="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-blue-500 focus:border-blue-500"
                                 required>
+                            <datalist id="projectOptionsList"></datalist>
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Nama File</label>
+                            <label class="block text-sm font-medium text-gray-700 mb-1" for="crudFileName">Nama
+                                File</label>
                             <input type="text" id="crudFileName"
                                 class="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-blue-500 focus:border-blue-500"
                                 required>
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">File ID (Google Drive)</label>
+                            <label class="block text-sm font-medium text-gray-700 mb-1" for="crudFileId">File ID (Google
+                                Drive)</label>
                             <input type="text" id="crudFileId"
                                 class="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-blue-500 focus:border-blue-500"
-                                placeholder="Tempel link file Google Drive atau ID saja..."
-                                required>
+                                placeholder="Tempel link file Google Drive atau ID saja..." required>
                             <p class="text-xs text-gray-500 mt-1">Otomatis mengekstrak ID jika link ditempel.</p>
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Catatan Edit</label>
+                            <label class="block text-sm font-medium text-gray-700 mb-1" for="crudNote">Catatan
+                                Edit</label>
                             <textarea id="crudNote" rows="2"
                                 class="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-blue-500 focus:border-blue-500"></textarea>
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+                            <label class="block text-sm font-medium text-gray-700 mb-1" for="crudStatus">Status</label>
                             <select id="crudStatus"
                                 class="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-blue-500 focus:border-blue-500">
                                 <option value="Pending">Pending</option>
@@ -297,52 +311,61 @@
                     </div>
 
                     <div class="mt-6 flex justify-end gap-3">
-                        <button onclick="closeCrudModal()"
+                        <button type="button" onclick="closeCrudModal()"
                             class="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300 transition">Batal</button>
-                        <button id="crudSubmitBtn" onclick="submitCrudForm()"
-                            class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition flex items-center gap-2">
+                        <button type="button" id="crudSubmitBtn" onclick="submitCrudForm()"
+                            class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-60 transition flex items-center gap-2">
                             <span>Simpan</span>
                             <div id="crudLoader" class="loader hidden"
-                                style="width: 16px; height: 16px; border-width: 2px;"></div>
+                                style="width: 16px; height: 16px; border-width: 2px; border-top-color: white;"></div>
                         </button>
                     </div>
                 </div>
             </div>
 
             <!-- Modal Master Project -->
-            <div id="projectModal"
+            <div id="projectModal" onclick="if(event.target.id === 'projectModal') closeProjectModal()"
                 class="fixed inset-0 bg-gray-900 bg-opacity-75 z-50 flex items-center justify-center hidden">
                 <div class="bg-white p-6 rounded-xl shadow-xl max-w-md w-full mx-4">
-                    <h3 class="text-xl font-bold text-gray-900 mb-4">Buat Master Project</h3>
+                    <h3 id="projectModalTitle" class="text-xl font-bold text-gray-900 mb-4">Buat Master Project</h3>
+                    <input type="hidden" id="projEditMode" value="create">
                     <div class="space-y-4">
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Project ID (Unik, misal:
-                                PRJ-001)</label>
+                            <label class="block text-sm font-medium text-gray-700 mb-1" for="projId">Project ID (Unik,
+                                misal: PRJ-001)</label>
                             <input type="text" id="projId"
                                 class="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-green-500 focus:border-green-500"
                                 required>
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Nama Klien / Deskripsi</label>
+                            <label class="block text-sm font-medium text-gray-700 mb-1" for="projClient">Nama Klien /
+                                Deskripsi</label>
                             <input type="text" id="projClient"
                                 class="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-green-500 focus:border-green-500"
                                 required>
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Folder ID Google Drive</label>
+                            <label class="block text-sm font-medium text-gray-700 mb-1" for="projFolderId">Folder ID
+                                Google Drive (Foto Mentah)</label>
                             <input type="text" id="projFolderId"
                                 class="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-green-500 focus:border-green-500"
-                                placeholder="Tempel link folder Google Drive atau ID saja..."
-                                required>
+                                placeholder="Tempel link folder Google Drive atau ID saja..." required>
                             <p class="text-xs text-gray-500 mt-1">Otomatis mengekstrak ID jika link ditempel.</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1" for="projEditedFolderId">Folder Hasil Edit Google Drive <span class="text-gray-400 font-normal">(Opsional)</span></label>
+                            <input type="text" id="projEditedFolderId"
+                                class="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-green-500 focus:border-green-500"
+                                placeholder="Tempel link folder hasil edit atau ID saja...">
+                            <p class="text-xs text-gray-500 mt-1">Jika diisi, tombol "Lihat Hasil Edit" akan muncul di halaman klien.</p>
                         </div>
                     </div>
 
                     <div class="mt-6 flex justify-end gap-3">
-                        <button onclick="closeProjectModal()"
+                        <button type="button" onclick="closeProjectModal()"
                             class="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300 transition">Batal</button>
-                        <button id="projSubmitBtn" onclick="submitProjectForm()"
-                            class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition flex items-center gap-2">
+                        <button type="button" id="projSubmitBtn" onclick="submitProjectForm()"
+                            class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:opacity-60 transition flex items-center gap-2">
                             <span>Simpan</span>
                             <div id="projLoader" class="loader hidden"
                                 style="width: 16px; height: 16px; border-width: 2px; border-top-color: white;"></div>
@@ -355,24 +378,37 @@
     </div>
 
     <script>
+        const FALLBACK_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%239CA3AF'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z'/></svg>";
+
         let allData = [];
         let allProjects = [];
         let currentTab = 'selections';
 
+        // Escape karakter HTML untuk mencegah XSS dan kerusakan atribut kutip (" / ')
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         // Helper untuk ekstrak ID dari link Google Drive
         function extractGoogleDriveId(input) {
-            if (!input || typeof input !== 'string') return '';
-            const trimmed = input.trim();
-            
+            if (input === null || input === undefined) return '';
+            const trimmed = String(input).trim();
+            if (!trimmed) return '';
+
             const folderMatch = trimmed.match(/\/folders\/([a-zA-Z0-9_-]+)/i);
             if (folderMatch && folderMatch[1]) return folderMatch[1];
-            
+
             const fileMatch = trimmed.match(/\/(?:file\/)?d\/([a-zA-Z0-9_-]+)/i);
             if (fileMatch && fileMatch[1]) return fileMatch[1];
-            
+
             const idParamMatch = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/i);
             if (idParamMatch && idParamMatch[1]) return idParamMatch[1];
-            
+
             const lh3Match = trimmed.match(/googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/i);
             if (lh3Match && lh3Match[1]) return lh3Match[1];
 
@@ -392,41 +428,149 @@
             return trimmed;
         }
 
-        // Auto-replace events
+        // Fallback bertingkat untuk thumbnail Google Drive tanpa infinite loop
+        function handleDriveThumbError(imgEl) {
+            const fileId = imgEl.dataset.fileId || '';
+            const step = parseInt(imgEl.dataset.fallbackStep || '0', 10);
+
+            if (!fileId) {
+                imgEl.onerror = null;
+                imgEl.src = FALLBACK_SVG;
+                return;
+            }
+
+            if (step === 0) {
+                imgEl.dataset.fallbackStep = '1';
+                imgEl.src = `https://lh3.googleusercontent.com/d/${encodeURIComponent(fileId)}=w200`;
+                return;
+            }
+
+            if (step === 1) {
+                imgEl.dataset.fallbackStep = '2';
+                imgEl.src = `https://lh3.googleusercontent.com/d/${encodeURIComponent(fileId)}`;
+                return;
+            }
+
+            imgEl.onerror = null;
+            imgEl.src = FALLBACK_SVG;
+        }
+
+        function parseTimestamp(ts) {
+            if (!ts) return 0;
+            const parsed = new Date(ts).getTime();
+            return Number.isNaN(parsed) ? 0 : parsed;
+        }
+
+        function formatTimestamp(ts) {
+            if (!ts) return '-';
+            const dateObj = new Date(ts);
+            if (Number.isNaN(dateObj.getTime())) return String(ts);
+            const dateStr = dateObj.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+            const timeStr = dateObj.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+            return `${dateStr} ${timeStr}`;
+        }
+
+        // Helper request JSON ke Apps Script dengan deteksi error HTML/Akses
+        async function fetchAppsScriptJson(url, options) {
+            const response = await fetch(url, options);
+            const rawText = await response.text();
+            try {
+                return JSON.parse(rawText);
+            } catch (e) {
+                if (rawText.includes('accounts.google.com') || rawText.includes('<!DOCTYPE html')) {
+                    throw new Error('Akses ditolak oleh Google Apps Script. Pastikan deployment Web App diatur ke "Who has access: Anyone" (Siapa saja).');
+                }
+                throw new Error('Respons server tidak valid (bukan JSON).');
+            }
+        }
+
+        // Bangun URL Klien yang akurat di GitHub Pages (mendukung /admin.html, /admin, /admin/, maupun sub-path repo)
+        function buildClientLink(projectId) {
+            const currentUrl = new URL(window.location.href);
+            currentUrl.pathname = currentUrl.pathname.replace(/\/admin(?:\.html)?\/?$/i, '/index.html');
+            currentUrl.search = '';
+            currentUrl.hash = '';
+            currentUrl.searchParams.set('session', String(projectId ?? '').trim());
+            currentUrl.searchParams.set('api', CONFIG.APPS_SCRIPT_URL);
+            return currentUrl.toString();
+        }
+
+        // Auto-extract ID Google Drive saat paste/input
         document.addEventListener('DOMContentLoaded', () => {
-            const handleAutoExtract = function(e) {
+            const handleAutoExtract = function (e) {
                 const extracted = extractGoogleDriveId(e.target.value);
                 if (extracted && extracted !== e.target.value) {
                     e.target.value = extracted;
                 }
             };
             const pFolder = document.getElementById('projFolderId');
-            if(pFolder) { pFolder.addEventListener('input', handleAutoExtract); pFolder.addEventListener('blur', handleAutoExtract); }
+            if (pFolder) {
+                pFolder.addEventListener('input', handleAutoExtract);
+                pFolder.addEventListener('blur', handleAutoExtract);
+            }
+            const pEditedFolder = document.getElementById('projEditedFolderId');
+            if (pEditedFolder) {
+                pEditedFolder.addEventListener('input', handleAutoExtract);
+                pEditedFolder.addEventListener('blur', handleAutoExtract);
+            }
             const cFile = document.getElementById('crudFileId');
-            if(cFile) { cFile.addEventListener('input', handleAutoExtract); cFile.addEventListener('blur', handleAutoExtract); }
+            if (cFile) {
+                cFile.addEventListener('input', handleAutoExtract);
+                cFile.addEventListener('blur', handleAutoExtract);
+            }
         });
+
+        // Tutup modal dengan tombol Escape
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                closeCrudModal();
+                closeProjectModal();
+            }
+        });
+
+        function normalizeAppsScriptUrl(rawUrl) {
+            if (!rawUrl || typeof rawUrl !== 'string') return '';
+            try {
+                const parsed = new URL(rawUrl.trim());
+                if (parsed.protocol !== 'https:' || !parsed.hostname.endsWith('google.com')) {
+                    return '';
+                }
+                if (!parsed.pathname.includes('/macros/')) {
+                    return '';
+                }
+                // Bersihkan query/hash yang tidak sengaja tersalin
+                parsed.search = '';
+                parsed.hash = '';
+                return parsed.toString();
+            } catch (_) {
+                return '';
+            }
+        }
 
         // Fungsi Login & Sesi
         function checkLogin() {
-            const storedUrl = localStorage.getItem('MY_APPS_SCRIPT_URL');
+            const storedUrl = normalizeAppsScriptUrl(localStorage.getItem('MY_APPS_SCRIPT_URL') || '');
             if (storedUrl) {
                 CONFIG.APPS_SCRIPT_URL = storedUrl;
                 document.getElementById('loginOverlay').classList.add('hidden');
                 document.getElementById('dashboardApp').classList.remove('hidden');
-                fetchData();
-                fetchProjects();
+                refreshAllData();
+            } else {
+                localStorage.removeItem('MY_APPS_SCRIPT_URL');
             }
         }
 
         function loginEditor() {
-            const inputUrl = document.getElementById('apiUrlInput').value.trim();
-            if (inputUrl && inputUrl.startsWith('https://script.google.com/')) {
-                localStorage.setItem('MY_APPS_SCRIPT_URL', inputUrl);
+            const rawInput = document.getElementById('apiUrlInput').value;
+            const cleanUrl = normalizeAppsScriptUrl(rawInput);
+            if (cleanUrl) {
+                localStorage.setItem('MY_APPS_SCRIPT_URL', cleanUrl);
                 document.getElementById('loginError').classList.add('hidden');
                 checkLogin();
             } else {
-                document.getElementById('loginError').innerText = "Mohon masukkan URL Apps Script yang valid.";
-                document.getElementById('loginError').classList.remove('hidden');
+                const errEl = document.getElementById('loginError');
+                errEl.innerText = 'Mohon masukkan URL Web App Google Apps Script yang valid (https://script.google.com/macros/s/.../exec).';
+                errEl.classList.remove('hidden');
             }
         }
 
@@ -435,18 +579,19 @@
             window.location.reload();
         }
 
-        // Jalankan cek login saat pertama kali dimuat
         document.addEventListener('DOMContentLoaded', checkLogin);
+
+        function refreshAllData() {
+            fetchData();
+            fetchProjects();
+        }
 
         // Fungsi Navigasi Tab
         function switchTab(tabName) {
             currentTab = tabName;
 
-            // Tab Buttons
             const btnSel = document.getElementById('tabSelections');
             const btnProj = document.getElementById('tabProjects');
-
-            // Views
             const viewSel = document.getElementById('viewSelections');
             const viewProj = document.getElementById('viewProjects');
 
@@ -463,10 +608,57 @@
             }
         }
 
-        // Ambil Data dari Google Apps Script
+        // Sinkronisasi opsi Project pada Filter dan Datalist Modal Tambah Data
+        function syncProjectOptions() {
+            const projectIds = new Set();
+            const clientMap = new Map();
+
+            allProjects.forEach(p => {
+                const pid = String(p.Project_ID ?? '').trim();
+                if (pid) {
+                    projectIds.add(pid);
+                    clientMap.set(pid, String(p.Client_Name ?? '').trim());
+                }
+            });
+
+            allData.forEach(item => {
+                const pid = String(item.Project_ID ?? '').trim();
+                if (pid) projectIds.add(pid);
+            });
+
+            const sortedIds = Array.from(projectIds).sort((a, b) => a.localeCompare(b, 'id'));
+
+            // Update Filter Dropdown
+            const filterProjEl = document.getElementById('filterProject');
+            if (filterProjEl) {
+                const prevVal = filterProjEl.value;
+                filterProjEl.innerHTML = `<option value="All">Semua Project</option>` +
+                    sortedIds.map(pid => {
+                        const cName = clientMap.get(pid);
+                        const label = cName ? `${pid} - ${cName}` : pid;
+                        return `<option value="${escapeHtml(pid)}">${escapeHtml(label)}</option>`;
+                    }).join('');
+                if (sortedIds.includes(prevVal)) {
+                    filterProjEl.value = prevVal;
+                }
+            }
+
+            // Update Datalist di Modal CRUD
+            const datalistEl = document.getElementById('projectOptionsList');
+            if (datalistEl) {
+                datalistEl.innerHTML = sortedIds.map(pid => {
+                    const cName = clientMap.get(pid);
+                    return cName
+                        ? `<option value="${escapeHtml(pid)}">${escapeHtml(cName)}</option>`
+                        : `<option value="${escapeHtml(pid)}"></option>`;
+                }).join('');
+            }
+        }
+
+        // Ambil Data Pilihan dari Google Apps Script
         async function fetchData() {
-            if (CONFIG.APPS_SCRIPT_URL.includes('ISI_DENGAN')) {
-                showMsg('URL Apps Script belum dikonfigurasi pada source code!', 'error');
+            if (!CONFIG.APPS_SCRIPT_URL || CONFIG.APPS_SCRIPT_URL.includes('ISI_DENGAN')) {
+                showMsg('URL Apps Script belum dikonfigurasi!', 'error');
                 return;
             }
 
@@ -480,20 +672,22 @@
             showMsg('', 'hide');
 
             try {
-                // Gunakan URL GET parameter action=getSelections
-                const response = await fetch(`${CONFIG.APPS_SCRIPT_URL}?action=getSelections`);
-                const result = await response.json();
+                const sep = CONFIG.APPS_SCRIPT_URL.includes('?') ? '&' : '?';
+                const result = await fetchAppsScriptJson(`${CONFIG.APPS_SCRIPT_URL}${sep}action=getSelections`);
 
                 if (result.status === 'success') {
-                    allData = result.data.sort((a, b) => new Date(b.Timestamp) - new Date(a.Timestamp)); // Urutkan terbaru di atas
+                    const rawList = Array.isArray(result.data) ? result.data : [];
+                    allData = rawList.sort((a, b) => parseTimestamp(b.Timestamp) - parseTimestamp(a.Timestamp));
+                    syncProjectOptions();
                     updateMetrics();
                     renderTable();
                 } else {
-                    throw new Error(result.message || 'Error fetching data');
+                    throw new Error(result.message || 'Gagal memuat data pilihan');
                 }
             } catch (error) {
                 console.error(error);
                 showMsg('Gagal memuat data: ' + error.message, 'error');
+            } finally {
                 loader.classList.add('hidden');
             }
         }
@@ -504,16 +698,24 @@
             const loader = document.getElementById('tableLoader');
             const empty = document.getElementById('emptyState');
 
+            const filterProject = document.getElementById('filterProject').value;
             const filterStatus = document.getElementById('filterStatus').value;
-            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase().trim();
 
-            // Filter data
             const filteredData = allData.filter(item => {
-                const matchStatus = filterStatus === 'All' || item.Status_Edit === filterStatus;
-                const matchSearch = item.File_Name.toLowerCase().includes(searchTerm) ||
-                    item.Project_ID.toLowerCase().includes(searchTerm) ||
-                    (item.Catatan_Edit && item.Catatan_Edit.toLowerCase().includes(searchTerm));
-                return matchStatus && matchSearch;
+                const projectIdStr = String(item.Project_ID ?? '');
+                const fileNameStr = String(item.File_Name ?? '');
+                const noteStr = String(item.Catatan_Edit ?? '');
+                const statusStr = String(item.Status_Edit ?? 'Pending');
+
+                const matchProject = filterProject === 'All' || projectIdStr === filterProject;
+                const matchStatus = filterStatus === 'All' || statusStr === filterStatus;
+                const matchSearch = !searchTerm ||
+                    fileNameStr.toLowerCase().includes(searchTerm) ||
+                    projectIdStr.toLowerCase().includes(searchTerm) ||
+                    noteStr.toLowerCase().includes(searchTerm);
+
+                return matchProject && matchStatus && matchSearch;
             });
 
             loader.classList.add('hidden');
@@ -527,61 +729,86 @@
             empty.classList.add('hidden');
 
             tbody.innerHTML = filteredData.map(item => {
-                const dateObj = new Date(item.Timestamp);
-                const dateStr = dateObj.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-                const timeStr = dateObj.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+                const rowIdStr = String(item.ID_Pilihan ?? '');
+                const fileNameStr = String(item.File_Name ?? '-');
+                const projectIdStr = String(item.Project_ID ?? '-');
+                const noteStr = String(item.Catatan_Edit ?? '');
+                const statusStr = String(item.Status_Edit ?? 'Pending');
+                const formattedDate = formatTimestamp(item.Timestamp);
 
-                // Badge color based on status
                 let statusClass = 'bg-yellow-100 text-yellow-800';
-                if (item.Status_Edit === 'In Progress') statusClass = 'bg-purple-100 text-purple-800';
-                if (item.Status_Edit === 'Done') statusClass = 'bg-green-100 text-green-800';
+                if (statusStr === 'In Progress') statusClass = 'bg-purple-100 text-purple-800';
+                if (statusStr === 'Done') statusClass = 'bg-green-100 text-green-800';
 
                 const fileId = extractGoogleDriveId(item.Drive_File_ID);
+                const safeRowId = escapeHtml(rowIdStr);
+                const safeFileId = escapeHtml(fileId);
+                const safeFileName = escapeHtml(fileNameStr);
+                const safeProjectId = escapeHtml(projectIdStr);
+                const safeDate = escapeHtml(formattedDate);
+                const safeNoteAttr = escapeHtml(noteStr || '-');
+                const noteHtml = noteStr
+                    ? escapeHtml(noteStr)
+                    : '<span class="text-gray-400 italic">Tidak ada catatan</span>';
+
+                const thumbSrc = fileId
+                    ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w200`
+                    : FALLBACK_SVG;
+                const driveViewUrl = fileId
+                    ? `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/view`
+                    : '#';
 
                 return `
                 <tr class="hover:bg-gray-50 transition">
                     <td class="px-6 py-4 whitespace-nowrap">
                         <div class="flex items-center">
                             <div class="flex-shrink-0 h-12 w-12 bg-gray-200 rounded overflow-hidden">
-                                <img class="h-12 w-12 object-cover" src="https://drive.google.com/thumbnail?id=${fileId}&sz=w200" alt="" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' fill=\\'none\\' viewBox=\\'0 0 24 24\\' stroke=\\'%239CA3AF\\'><path stroke-linecap=\\'round\\' stroke-linejoin=\\'round\\' stroke-width=\\'2\\' d=\\'M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z\\'/></svg>';">
+                                <img class="h-12 w-12 object-cover"
+                                     src="${escapeHtml(thumbSrc)}"
+                                     data-file-id="${safeFileId}"
+                                     data-fallback-step="0"
+                                     referrerpolicy="no-referrer"
+                                     loading="lazy"
+                                     alt="${safeFileName}"
+                                     onerror="handleDriveThumbError(this)">
                             </div>
-                            <div class="ml-4 max-w-[150px]">
-                                <div class="text-sm font-medium text-gray-900 truncate" title="${item.File_Name}">${item.File_Name}</div>
-                                <div class="text-xs text-gray-500">${dateStr} ${timeStr}</div>
+                            <div class="ml-4 max-w-[180px]">
+                                <div class="text-sm font-medium text-gray-900 truncate" title="${safeFileName}">${safeFileName}</div>
+                                <div class="text-xs text-gray-500">${safeDate}</div>
                             </div>
                         </div>
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap">
                         <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
-                            ${item.Project_ID}
+                            ${safeProjectId}
                         </span>
                     </td>
                     <td class="px-6 py-4">
-                        <div class="text-sm text-gray-900 line-clamp-2" title="${item.Catatan_Edit || '-'}">${item.Catatan_Edit || '<span class="text-gray-400 italic">Tidak ada catatan</span>'}</div>
+                        <div class="text-sm text-gray-900 line-clamp-2 max-w-xs" title="${safeNoteAttr}">${noteHtml}</div>
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap">
                         <div class="flex items-center gap-2">
-                            <!-- Dropdown Update Status -->
-                            <select onchange="updateStatus('${item.ID_Pilihan}', this.value)" class="text-sm border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 ${statusClass} font-semibold py-1 px-2 border-0 cursor-pointer">
-                                <option value="Pending" ${item.Status_Edit === 'Pending' ? 'selected' : ''}>Pending</option>
-                                <option value="In Progress" ${item.Status_Edit === 'In Progress' ? 'selected' : ''}>In Progress</option>
-                                <option value="Done" ${item.Status_Edit === 'Done' ? 'selected' : ''}>Done</option>
+                            <select data-row-id="${safeRowId}" onchange="updateStatus(this.dataset.rowId, this.value)"
+                                class="text-sm border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 ${statusClass} font-semibold py-1 px-2 border-0 cursor-pointer">
+                                <option value="Pending" ${statusStr === 'Pending' ? 'selected' : ''}>Pending</option>
+                                <option value="In Progress" ${statusStr === 'In Progress' ? 'selected' : ''}>In Progress</option>
+                                <option value="Done" ${statusStr === 'Done' ? 'selected' : ''}>Done</option>
                             </select>
-                            <div id="loader_${item.ID_Pilihan}" class="loader hidden" style="width:14px; height:14px; border-width:2px;"></div>
+                            <div id="loader_${safeRowId}" class="loader hidden" style="width:14px; height:14px; border-width:2px;"></div>
                         </div>
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                         <div class="flex justify-end gap-3 items-center">
-                            <a href="https://drive.google.com/file/d/${fileId}/view" target="_blank" class="text-blue-600 hover:text-blue-900 flex items-center gap-1" title="Lihat di Drive">
+                            <a href="${escapeHtml(driveViewUrl)}" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:text-blue-900 flex items-center gap-1" title="Lihat di Drive">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
                             </a>
-                            <button onclick="downloadFile('${fileId}', event)" class="text-green-600 hover:text-green-900 flex items-center gap-1" title="Download File">
+                            <button type="button" data-file-id="${safeFileId}" onclick="downloadFile(this.dataset.fileId, event)" class="text-green-600 hover:text-green-900 flex items-center gap-1" title="Download File">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
                             </button>
-                            <button onclick="openCrudModal('${item.ID_Pilihan}')" class="text-yellow-600 hover:text-yellow-900 flex items-center gap-1 ml-1" title="Edit Data">
+                            <button type="button" data-row-id="${safeRowId}" onclick="openCrudModal(this.dataset.rowId)" class="text-yellow-600 hover:text-yellow-900 flex items-center gap-1 ml-1" title="Edit Data">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                             </button>
-                            <button onclick="deleteData('${item.ID_Pilihan}')" class="text-red-600 hover:text-red-900 flex items-center gap-1" title="Hapus Data">
+                            <button type="button" data-row-id="${safeRowId}" onclick="deleteData(this.dataset.rowId)" class="text-red-600 hover:text-red-900 flex items-center gap-1" title="Hapus Data">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                             </button>
                         </div>
@@ -591,26 +818,42 @@
             }).join('');
         }
 
+        // Download file Google Drive secara stabil tanpa terputus timeout iframe 3 detik
         function downloadFile(fileId, event) {
-            if(event) event.preventDefault();
-            const iframe = document.createElement('iframe');
-            iframe.style.display = 'none';
-            iframe.src = `https://drive.google.com/uc?export=download&id=${fileId}`;
-            document.body.appendChild(iframe);
-            setTimeout(() => { document.body.removeChild(iframe); }, 3000);
+            if (event) event.preventDefault();
+            const cleanId = extractGoogleDriveId(fileId);
+            if (!cleanId) return;
+
+            const downloadUrl = `https://drive.google.com/uc?export=download&id=${encodeURIComponent(cleanId)}`;
+            const link = document.createElement('a');
+            link.href = downloadUrl;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.setAttribute('download', '');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
         }
 
-        // Update metrik di atas tabel
+        // Update metrik di atas tabel (menyesuaikan filter Project yang sedang dipilih)
         function updateMetrics() {
+            const filterProjEl = document.getElementById('filterProject');
+            const filterProject = filterProjEl ? filterProjEl.value : 'All';
+
+            const scopedData = filterProject === 'All'
+                ? allData
+                : allData.filter(item => String(item.Project_ID ?? '') === filterProject);
+
             let pending = 0, inProgress = 0, done = 0;
 
-            allData.forEach(item => {
-                if (item.Status_Edit === 'Pending') pending++;
-                else if (item.Status_Edit === 'In Progress') inProgress++;
-                else if (item.Status_Edit === 'Done') done++;
+            scopedData.forEach(item => {
+                const st = String(item.Status_Edit ?? 'Pending');
+                if (st === 'In Progress') inProgress++;
+                else if (st === 'Done') done++;
+                else pending++;
             });
 
-            document.getElementById('metricTotal').innerText = allData.length;
+            document.getElementById('metricTotal').innerText = scopedData.length;
             document.getElementById('metricPending').innerText = pending;
             document.getElementById('metricProgress').innerText = inProgress;
             document.getElementById('metricDone').innerText = done;
@@ -619,7 +862,7 @@
         // Update status ke backend via POST
         async function updateStatus(rowId, newStatus) {
             const loader = document.getElementById(`loader_${rowId}`);
-            loader.classList.remove('hidden');
+            if (loader) loader.classList.remove('hidden');
 
             const payload = {
                 action: 'updateStatus',
@@ -628,31 +871,28 @@
             };
 
             try {
-                const response = await fetch(CONFIG.APPS_SCRIPT_URL, {
+                const result = await fetchAppsScriptJson(CONFIG.APPS_SCRIPT_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify(payload)
                 });
-                const result = await response.json();
 
                 if (result.status === 'success') {
-                    // Update lokal array tanpa perlu fetch ulang semua agar cepat
-                    const index = allData.findIndex(item => item.ID_Pilihan === rowId);
+                    const index = allData.findIndex(item => String(item.ID_Pilihan) === String(rowId));
                     if (index !== -1) {
                         allData[index].Status_Edit = newStatus;
                         updateMetrics();
-                        renderTable(); // Re-render table to apply new color classes
+                        renderTable();
                     }
                 } else {
-                    throw new Error(result.message);
+                    throw new Error(result.message || 'Gagal memperbarui status');
                 }
             } catch (error) {
                 console.error('Update status error:', error);
                 alert('Gagal memperbarui status: ' + error.message);
-                // Kembalikan dropdown ke nilai sebelumnya (harus render ulang dari allData)
                 renderTable();
             } finally {
-                loader.classList.add('hidden');
+                if (loader) loader.classList.add('hidden');
             }
         }
 
@@ -668,19 +908,23 @@
             document.getElementById('crudNote').value = '';
             document.getElementById('crudStatus').value = 'Pending';
 
-            if (rowId) {
+            if (rowId !== null && rowId !== undefined && String(rowId) !== '') {
                 title.innerText = 'Edit Data';
-                const data = allData.find(item => item.ID_Pilihan === rowId);
+                const data = allData.find(item => String(item.ID_Pilihan) === String(rowId));
                 if (data) {
-                    document.getElementById('crudRowId').value = rowId;
-                    document.getElementById('crudProjectId').value = data.Project_ID;
-                    document.getElementById('crudFileName').value = data.File_Name;
-                    document.getElementById('crudFileId').value = data.Drive_File_ID;
-                    document.getElementById('crudNote').value = data.Catatan_Edit;
-                    document.getElementById('crudStatus').value = data.Status_Edit;
+                    document.getElementById('crudRowId').value = String(data.ID_Pilihan ?? '');
+                    document.getElementById('crudProjectId').value = String(data.Project_ID ?? '');
+                    document.getElementById('crudFileName').value = String(data.File_Name ?? '');
+                    document.getElementById('crudFileId').value = extractGoogleDriveId(data.Drive_File_ID);
+                    document.getElementById('crudNote').value = String(data.Catatan_Edit ?? '');
+                    document.getElementById('crudStatus').value = String(data.Status_Edit || 'Pending');
                 }
             } else {
                 title.innerText = 'Tambah Data Baru';
+                const activeProj = document.getElementById('filterProject').value;
+                if (activeProj && activeProj !== 'All') {
+                    document.getElementById('crudProjectId').value = activeProj;
+                }
             }
 
             modal.classList.remove('hidden');
@@ -719,19 +963,18 @@
             loader.classList.remove('hidden');
 
             try {
-                const response = await fetch(CONFIG.APPS_SCRIPT_URL, {
+                const result = await fetchAppsScriptJson(CONFIG.APPS_SCRIPT_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify(payload)
                 });
-                const result = await response.json();
 
                 if (result.status === 'success') {
-                    showMsg(result.message, 'success');
+                    showMsg(result.message || 'Data berhasil disimpan.', 'success');
                     closeCrudModal();
-                    fetchData(); // Reload all data
+                    fetchData();
                 } else {
-                    throw new Error(result.message);
+                    throw new Error(result.message || 'Gagal menyimpan data.');
                 }
             } catch (error) {
                 alert('Error: ' + error.message);
@@ -744,7 +987,7 @@
         async function deleteData(rowId) {
             if (!confirm('Apakah Anda yakin ingin menghapus data ini? Aksi ini tidak dapat dibatalkan.')) return;
 
-            showMsg('Menghapus data...', 'hide');
+            showMsg('', 'hide');
 
             const payload = {
                 action: 'deleteSelection',
@@ -752,18 +995,17 @@
             };
 
             try {
-                const response = await fetch(CONFIG.APPS_SCRIPT_URL, {
+                const result = await fetchAppsScriptJson(CONFIG.APPS_SCRIPT_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify(payload)
                 });
-                const result = await response.json();
 
                 if (result.status === 'success') {
                     showMsg('Data berhasil dihapus.', 'success');
-                    fetchData(); // Reload data
+                    fetchData();
                 } else {
-                    throw new Error(result.message);
+                    throw new Error(result.message || 'Gagal menghapus data.');
                 }
             } catch (error) {
                 alert('Gagal menghapus data: ' + error.message);
@@ -774,6 +1016,8 @@
         // TAB PROJECTS LOGIC
         // ------------------
         async function fetchProjects() {
+            if (!CONFIG.APPS_SCRIPT_URL) return;
+
             const tbody = document.getElementById('tableProjectsBody');
             const loader = document.getElementById('tableProjectsLoader');
             const empty = document.getElementById('emptyProjectsState');
@@ -783,14 +1027,16 @@
             loader.classList.remove('hidden');
 
             try {
-                const response = await fetch(`${CONFIG.APPS_SCRIPT_URL}?action=getProjects`);
-                const result = await response.json();
+                const sep = CONFIG.APPS_SCRIPT_URL.includes('?') ? '&' : '?';
+                const result = await fetchAppsScriptJson(`${CONFIG.APPS_SCRIPT_URL}${sep}action=getProjects`);
 
                 if (result.status === 'success') {
-                    allProjects = result.data.sort((a, b) => new Date(b.Timestamp) - new Date(a.Timestamp));
+                    const rawProjects = Array.isArray(result.data) ? result.data : [];
+                    allProjects = rawProjects.sort((a, b) => parseTimestamp(b.Timestamp) - parseTimestamp(a.Timestamp));
+                    syncProjectOptions();
                     renderProjectsTable();
                 } else {
-                    throw new Error(result.message || 'Error fetching projects');
+                    throw new Error(result.message || 'Gagal memuat daftar project');
                 }
             } catch (error) {
                 console.error(error);
@@ -813,23 +1059,54 @@
             empty.classList.add('hidden');
 
             tbody.innerHTML = allProjects.map(item => {
-                // Get current URL without query params
-                const baseUrl = window.location.href.split('?')[0].replace('admin.html', 'index.html');
-                const clientLink = `${baseUrl}?session=${item.Project_ID}&api=${encodeURIComponent(CONFIG.APPS_SCRIPT_URL)}`;
+                const projectIdStr = String(item.Project_ID ?? '').trim();
+                const clientNameStr = String(item.Client_Name ?? '-');
                 const cleanFolderId = extractGoogleDriveId(item.Drive_Folder_ID);
+                const cleanEditedFolderId = extractGoogleDriveId(item.Edited_Folder_ID);
+                const clientLink = buildClientLink(projectIdStr);
+                const driveFolderUrl = cleanFolderId
+                    ? `https://drive.google.com/drive/folders/${encodeURIComponent(cleanFolderId)}`
+                    : '#';
+                const editedDriveFolderUrl = cleanEditedFolderId
+                    ? `https://drive.google.com/drive/folders/${encodeURIComponent(cleanEditedFolderId)}`
+                    : '#';
+
+                const safeProjectId = escapeHtml(projectIdStr);
+                const safeClientName = escapeHtml(clientNameStr);
+                const safeFolderId = escapeHtml(cleanFolderId || '-');
+                const safeEditedFolderId = escapeHtml(cleanEditedFolderId || '-');
+                const safeClientLink = escapeHtml(clientLink);
+                const safeDriveFolderUrl = escapeHtml(driveFolderUrl);
+                const safeEditedDriveFolderUrl = escapeHtml(editedDriveFolderUrl);
 
                 return `
                 <tr class="hover:bg-gray-50 transition">
-                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${item.Project_ID}</td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${item.Client_Name}</td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${cleanFolderId}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${safeProjectId}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">${safeClientName}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        ${cleanFolderId
+                            ? `<a href="${safeDriveFolderUrl}" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline" title="Buka Folder Foto Mentah di Google Drive">${safeFolderId}</a>`
+                            : safeFolderId}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        ${cleanEditedFolderId
+                            ? `<a href="${safeEditedDriveFolderUrl}" target="_blank" rel="noopener noreferrer" class="text-emerald-600 hover:underline font-medium" title="Buka Folder Hasil Edit di Google Drive">${safeEditedFolderId}</a>`
+                            : '<span class="text-gray-400 italic">Belum diisi</span>'}
+                    </td>
                     <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                         <div class="flex justify-end gap-3 items-center">
-                            <button onclick="copyToClipboard('${clientLink}')" class="text-blue-600 hover:text-blue-900 flex items-center gap-1" title="Copy Link untuk Klien">
+                            <a href="${safeClientLink}" target="_blank" rel="noopener noreferrer" class="text-gray-600 hover:text-gray-900 flex items-center gap-1" title="Buka Galeri Klien di Tab Baru">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                                Buka
+                            </a>
+                            <button type="button" data-client-link="${safeClientLink}" onclick="copyToClipboard(this.dataset.clientLink)" class="text-blue-600 hover:text-blue-900 flex items-center gap-1" title="Copy Link untuk Klien">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
                                 Copy Link
                             </button>
-                            <button onclick="deleteProject('${item.Project_ID}')" class="text-red-600 hover:text-red-900 flex items-center gap-1 ml-2" title="Hapus Project">
+                            <button type="button" data-project-id="${safeProjectId}" onclick="openProjectModal(this.dataset.projectId)" class="text-yellow-600 hover:text-yellow-900 flex items-center gap-1" title="Edit Project">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                            </button>
+                            <button type="button" data-project-id="${safeProjectId}" onclick="deleteProject(this.dataset.projectId)" class="text-red-600 hover:text-red-900 flex items-center gap-1" title="Hapus Project">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                             </button>
                         </div>
@@ -839,10 +1116,35 @@
             }).join('');
         }
 
-        function openProjectModal() {
-            document.getElementById('projId').value = '';
-            document.getElementById('projClient').value = '';
-            document.getElementById('projFolderId').value = '';
+        function openProjectModal(projectId = null) {
+            const titleEl = document.getElementById('projectModalTitle');
+            const modeEl = document.getElementById('projEditMode');
+            const idInput = document.getElementById('projId');
+            const clientInput = document.getElementById('projClient');
+            const folderInput = document.getElementById('projFolderId');
+            const editedFolderInput = document.getElementById('projEditedFolderId');
+
+            if (projectId) {
+                const project = allProjects.find(p => String(p.Project_ID ?? '').trim() === String(projectId).trim());
+                titleEl.innerText = 'Edit Master Project';
+                modeEl.value = 'update';
+                idInput.value = project ? String(project.Project_ID ?? '') : String(projectId);
+                idInput.readOnly = true;
+                idInput.classList.add('bg-gray-100', 'cursor-not-allowed');
+                clientInput.value = project ? String(project.Client_Name ?? '') : '';
+                folderInput.value = project ? extractGoogleDriveId(project.Drive_Folder_ID) : '';
+                editedFolderInput.value = project ? extractGoogleDriveId(project.Edited_Folder_ID) : '';
+            } else {
+                titleEl.innerText = 'Buat Master Project';
+                modeEl.value = 'create';
+                idInput.value = '';
+                idInput.readOnly = false;
+                idInput.classList.remove('bg-gray-100', 'cursor-not-allowed');
+                clientInput.value = '';
+                folderInput.value = '';
+                editedFolderInput.value = '';
+            }
+
             document.getElementById('projectModal').classList.remove('hidden');
         }
 
@@ -851,23 +1153,26 @@
         }
 
         async function submitProjectForm() {
+            const editMode = document.getElementById('projEditMode').value;
             const projectId = document.getElementById('projId').value.trim();
             const clientName = document.getElementById('projClient').value.trim();
-            let folderIdInput = document.getElementById('projFolderId').value.trim();
+            const folderIdInput = document.getElementById('projFolderId').value.trim();
+            const editedFolderInput = document.getElementById('projEditedFolderId').value.trim();
 
             if (!projectId || !clientName || !folderIdInput) {
-                alert('Semua field wajib diisi!');
+                alert('Project ID, Nama Klien, dan Folder ID Foto Mentah wajib diisi!');
                 return;
             }
 
-            // Ekstrak ID dari Full URL Google Drive
             const folderId = extractGoogleDriveId(folderIdInput);
+            const editedFolderId = extractGoogleDriveId(editedFolderInput);
 
             const payload = {
-                action: 'createProject',
+                action: editMode === 'update' ? 'updateProject' : 'createProject',
                 projectId: projectId,
                 clientName: clientName,
-                folderId: folderId
+                folderId: folderId,
+                editedFolderId: editedFolderId
             };
 
             const btn = document.getElementById('projSubmitBtn');
@@ -876,19 +1181,18 @@
             loader.classList.remove('hidden');
 
             try {
-                const response = await fetch(CONFIG.APPS_SCRIPT_URL, {
+                const result = await fetchAppsScriptJson(CONFIG.APPS_SCRIPT_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify(payload)
                 });
-                const result = await response.json();
 
                 if (result.status === 'success') {
-                    showMsg(result.message, 'success');
+                    showMsg(result.message || 'Project berhasil dibuat.', 'success');
                     closeProjectModal();
                     fetchProjects();
                 } else {
-                    throw new Error(result.message);
+                    throw new Error(result.message || 'Gagal membuat project.');
                 }
             } catch (error) {
                 alert('Error: ' + error.message);
@@ -899,27 +1203,26 @@
         }
 
         async function deleteProject(projectId) {
-            if (!confirm(`Apakah Anda yakin ingin menghapus Project ID ${projectId}?`)) return;
+            if (!confirm(`Apakah Anda yakin ingin menghapus Project ID "${projectId}"?`)) return;
 
-            showMsg('Menghapus project...', 'hide');
+            showMsg('', 'hide');
             const payload = {
                 action: 'deleteProject',
                 projectId: projectId
             };
 
             try {
-                const response = await fetch(CONFIG.APPS_SCRIPT_URL, {
+                const result = await fetchAppsScriptJson(CONFIG.APPS_SCRIPT_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify(payload)
                 });
-                const result = await response.json();
 
                 if (result.status === 'success') {
                     showMsg('Project berhasil dihapus.', 'success');
                     fetchProjects();
                 } else {
-                    throw new Error(result.message);
+                    throw new Error(result.message || 'Gagal menghapus project.');
                 }
             } catch (error) {
                 alert('Gagal menghapus project: ' + error.message);
@@ -928,23 +1231,42 @@
 
         // Helpers
         function copyToClipboard(text) {
-            navigator.clipboard.writeText(text).then(() => {
-                alert('Link disalin: ' + text);
-            }).catch(err => {
-                console.error('Gagal menyalin:', err);
-                prompt("Copy link di bawah secara manual:", text);
-            });
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).then(() => {
+                    showMsg('Link klien berhasil disalin ke clipboard!', 'success');
+                }).catch(err => {
+                    console.error('Gagal menyalin:', err);
+                    prompt('Salin link di bawah secara manual:', text);
+                });
+            } else {
+                prompt('Salin link di bawah secara manual:', text);
+            }
         }
 
+        let msgTimer = null;
         function showMsg(msg, type) {
             const div = document.getElementById('dashboardMessage');
-            if (type === 'hide') {
+            if (msgTimer) {
+                clearTimeout(msgTimer);
+                msgTimer = null;
+            }
+            if (type === 'hide' || !msg) {
                 div.classList.add('hidden');
                 return;
             }
             div.textContent = msg;
-            div.className = `mb-4 p-4 rounded-md text-center ${type === 'error' ? 'bg-red-100 text-red-800' : 'bg-blue-100 text-blue-800'}`;
+            let colorClass = 'bg-blue-100 text-blue-800';
+            if (type === 'error') colorClass = 'bg-red-100 text-red-800';
+            else if (type === 'success') colorClass = 'bg-green-100 text-green-800';
+
+            div.className = `mb-4 p-4 rounded-md text-center font-medium ${colorClass}`;
             div.classList.remove('hidden');
+
+            if (type === 'success') {
+                msgTimer = setTimeout(() => {
+                    div.classList.add('hidden');
+                }, 4000);
+            }
         }
     </script>
 </body>
