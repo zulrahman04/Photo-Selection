@@ -7,6 +7,8 @@ Platform pemilihan foto klien berbasis web statis (**GitHub Pages**) yang terint
 ## Struktur Proyek
 
 - `index.html` — Halaman **Galeri Klien** untuk melihat preview foto/video, memilih foto, memberi catatan edit, dan mengirim pilihan ke editor.
+- `gallery.html` — Halaman **Galeri Tamu (View & Download Only)** khusus tamu acara/wedding untuk melihat dan mengunduh foto tanpa fitur pemilihan/catatan.
+- `qr.html` — Halaman **Generator QR Galeri Tamu** untuk membuat QR Code dan poster siap cetak yang mengarah ke `gallery.html`.
 - `admin.html` — Halaman **Dashboard Editor** untuk mengelola Master Project, menyalin link galeri khusus klien, memantau metrik status pengerjaan (`Pending`, `In Progress`, `Done`), dan mengunduh file asli dari Google Drive.
 - `Code.gs` — Referensi kode backend **Google Apps Script** (tidak dieksekusi di GitHub Pages; dipasang pada Google Sheets Anda).
 - `.nojekyll` — Penanda agar GitHub Pages menyajikan file statis secara langsung tanpa pemrosesan Jekyll.

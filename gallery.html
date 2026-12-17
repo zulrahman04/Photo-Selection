@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Galeri Foto Tamu</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #0f766e;
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-stone-50 font-sans text-stone-800 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-white/95 backdrop-blur border-b border-stone-200 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+            <div>
+                <p class="text-xs uppercase tracking-widest text-teal-700 font-semibold">Galeri Foto Digital</p>
+                <h1 id="eventTitle" class="text-xl sm:text-2xl font-bold text-stone-900">Galeri Foto Acara</h1>
+                <p id="eventSubtitle" class="text-xs sm:text-sm text-stone-500">Ketuk foto untuk memperbesar atau mengunduh</p>
+            </div>
+
+            <div class="flex items-center gap-2 w-full sm:w-auto">
+                <input type="text" id="searchInput" oninput="renderGallery()"
+                    placeholder="Cari nama file..."
+                    class="border border-stone-300 rounded-lg px-3 py-2 text-sm w-full sm:w-52 focus:outline-none focus:ring-2 focus:ring-teal-600 bg-white">
+                <span id="photoCountBadge"
+                    class="bg-teal-50 text-teal-800 border border-teal-200 font-semibold px-3 py-2 rounded-lg text-xs sm:text-sm whitespace-nowrap">
+                    0 Foto
+                </span>
+                <button type="button" onclick="refreshGallery()" title="Muat Ulang Foto"
+                    class="p-2 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-stone-700 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15">
+                        </path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 w-full">
+        <!-- Pesan Status / Error -->
+        <div id="statusMessage" class="hidden mb-6 p-4 rounded-xl text-center text-sm font-medium"></div>
+
+        <!-- Loading -->
+        <div id="loadingIndicator" class="flex flex-col items-center justify-center py-16 hidden">
+            <div class="loader mb-4"></div>
+            <p class="text-stone-500 text-sm">Memuat galeri foto...</p>
+        </div>
+
+        <!-- Grid Foto (2 kolom di HP agar nyaman untuk tamu) -->
+        <div id="galleryGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-5">
+            <!-- Dirender via JS -->
+        </div>
+    </main>
+
+    <!-- Footer ringan -->
+    <footer class="py-6 text-center text-xs text-stone-400 border-t border-stone-200 bg-white">
+        Ketuk foto untuk melihat ukuran penuh dan menyimpan ke galeri HP Anda.
+    </footer>
+
+    <!-- Lightbox Modal Preview -->
+    <div id="imageModal" onclick="handleModalBackdropClick(event)"
+        class="fixed inset-0 z-50 hidden bg-black/95 flex flex-col items-center justify-center p-3 sm:p-6">
+
+        <!-- Top Bar Modal -->
+        <div class="w-full max-w-5xl flex items-center justify-between text-white mb-3 z-50">
+            <p id="modalCaption" class="text-sm font-medium truncate pr-4"></p>
+            <div class="flex items-center gap-2">
+                <button type="button" id="modalDownloadBtn" onclick="downloadCurrentModalPhoto(event)"
+                    class="bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold px-3 sm:px-4 py-2 rounded-lg flex items-center gap-1.5 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    <span>Unduh Foto</span>
+                </button>
+                <button type="button" onclick="closeModal()" aria-label="Tutup Preview"
+                    class="bg-white/15 hover:bg-white/25 text-white rounded-lg p-2 transition">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12">
+                        </path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Konten Preview + Navigasi Prev/Next -->
+        <div class="relative w-full max-w-5xl flex-grow flex items-center justify-center min-h-0">
+            <button type="button" id="prevPhotoBtn" onclick="navigateModal(-1, event)" aria-label="Foto Sebelumnya"
+                class="absolute left-1 sm:left-3 z-50 bg-black/60 hover:bg-black/80 text-white p-2 sm:p-3 rounded-full transition">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                </svg>
+            </button>
+
+            <div id="modalContentContainer" class="max-h-[78vh] max-w-full w-full flex items-center justify-center">
+                <!-- img / iframe dirender di sini -->
+            </div>
+
+            <button type="button" id="nextPhotoBtn" onclick="navigateModal(1, event)" aria-label="Foto Berikutnya"
+                class="absolute right-1 sm:right-3 z-50 bg-black/60 hover:bg-black/80 text-white p-2 sm:p-3 rounded-full transition">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const CONFIG = {
+            APPS_SCRIPT_URL: '',
+            FOLDER_ID: '',
+            PROJECT_ID: '',
+            USE_EDITED_FOLDER: false
+        };
+
+        const FALLBACK_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%239CA3AF'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z'/></svg>";
+
+        let photos = [];
+        let filteredPhotos = [];
+        let currentModalIndex = -1;
+
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function extractGoogleDriveId(input) {
+            if (!input || typeof input !== 'string') return '';
+            const trimmed = input.trim();
+            const folderMatch = trimmed.match(/\/folders\/([a-zA-Z0-9_-]+)/i);
+            if (folderMatch && folderMatch[1]) return folderMatch[1];
+            const fileMatch = trimmed.match(/\/(?:file\/)?d\/([a-zA-Z0-9_-]+)/i);
+            if (fileMatch && fileMatch[1]) return fileMatch[1];
+            const idParamMatch = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/i);
+            if (idParamMatch && idParamMatch[1]) return idParamMatch[1];
+            const lh3Match = trimmed.match(/googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/i);
+            if (lh3Match && lh3Match[1]) return lh3Match[1];
+            if (trimmed.includes('drive.google.com') || trimmed.includes('docs.google.com')) {
+                const segments = trimmed.split(/[/?#&]/);
+                for (const seg of segments) {
+                    if (/^[a-zA-Z0-9_-]{20,}$/.test(seg)) return seg;
+                }
+            }
+            if (/^[a-zA-Z0-9_-]{15,}$/.test(trimmed)) return trimmed;
+            return trimmed;
+        }
+
+        function getGoogleDriveImageUrl(linkOrId, size = 'w600') {
+            const id = extractGoogleDriveId(linkOrId);
+            if (!id) return FALLBACK_SVG;
+            return `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=${encodeURIComponent(size)}`;
+        }
+
+        function getGoogleDriveFallbackUrl(linkOrId, size = 'w600') {
+            const id = extractGoogleDriveId(linkOrId);
+            if (!id) return FALLBACK_SVG;
+            return `https://lh3.googleusercontent.com/d/${encodeURIComponent(id)}=${encodeURIComponent(size)}`;
+        }
+
+        function handleDriveImgError(imgEl) {
+            const fileId = imgEl.dataset.fileId || '';
+            const size = imgEl.dataset.size || 'w600';
+            const step = parseInt(imgEl.dataset.fallbackStep || '0', 10);
+
+            if (!fileId) {
+                imgEl.onerror = null;
+                imgEl.src = FALLBACK_SVG;
+                return;
+            }
+            if (step === 0) {
+                imgEl.dataset.fallbackStep = '1';
+                const thumbEndpoint = getGoogleDriveImageUrl(fileId, size);
+                if (imgEl.src !== thumbEndpoint) { imgEl.src = thumbEndpoint; return; }
+            }
+            if (step <= 1) {
+                imgEl.dataset.fallbackStep = '2';
+                const lh3Sized = getGoogleDriveFallbackUrl(fileId, size);
+                if (imgEl.src !== lh3Sized) { imgEl.src = lh3Sized; return; }
+            }
+            if (step <= 2) {
+                imgEl.dataset.fallbackStep = '3';
+                const lh3Raw = `https://lh3.googleusercontent.com/d/${encodeURIComponent(fileId)}`;
+                if (imgEl.src !== lh3Raw) { imgEl.src = lh3Raw; return; }
+            }
+
+            imgEl.onerror = null;
+            imgEl.classList.remove('object-cover');
+            imgEl.classList.add('object-contain', 'p-6');
+            imgEl.src = FALLBACK_SVG;
+        }
+
+        async function fetchAppsScriptJson(url, options) {
+            const response = await fetch(url, options);
+            const rawText = await response.text();
+            try {
+                return JSON.parse(rawText);
+            } catch (e) {
+                if (rawText.includes('accounts.google.com') || rawText.includes('<!DOCTYPE html')) {
+                    throw new Error('Akses Google Apps Script ditolak. Pastikan Web App di-deploy dengan akses "Anyone".');
+                }
+                throw new Error('Respons server tidak valid.');
+            }
+        }
+
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('statusMessage');
+            if (!message) {
+                statusDiv.classList.add('hidden');
+                return;
+            }
+            statusDiv.textContent = message;
+            statusDiv.classList.remove('hidden', 'bg-red-100', 'text-red-800', 'bg-teal-100', 'text-teal-800', 'bg-stone-200', 'text-stone-700');
+            if (type === 'error') {
+                statusDiv.classList.add('bg-red-100', 'text-red-800');
+            } else if (type === 'info') {
+                statusDiv.classList.add('bg-teal-100', 'text-teal-800');
+            } else {
+                statusDiv.classList.add('bg-stone-200', 'text-stone-700');
+            }
+        }
+
+        async function loadPhotosFromFolder() {
+            if (!CONFIG.FOLDER_ID) {
+                showStatus('Folder foto belum dikonfigurasi pada tautan QR ini.', 'error');
+                return;
+            }
+
+            const grid = document.getElementById('galleryGrid');
+            const loader = document.getElementById('loadingIndicator');
+            grid.innerHTML = '';
+            showStatus('', 'hide');
+            loader.classList.remove('hidden');
+
+            try {
+                const result = await fetchAppsScriptJson(CONFIG.APPS_SCRIPT_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: 'getEditedPhotos', folderId: CONFIG.FOLDER_ID })
+                });
+
+                if (result.status === 'success') {
+                    photos = (Array.isArray(result.data) ? result.data : []).map(p => ({
+                        id: extractGoogleDriveId(String(p.id || '')),
+                        name: String(p.name ?? 'Tanpa Nama'),
+                        mimeType: String(p.mimeType ?? ''),
+                        thumbnailLink: typeof p.thumbnailLink === 'string' ? p.thumbnailLink.trim() : ''
+                    }));
+                    renderGallery();
+                } else {
+                    throw new Error(result.message || 'Gagal memuat foto.');
+                }
+            } catch (error) {
+                console.error(error);
+                showStatus('Gagal memuat galeri: ' + error.message, 'error');
+            } finally {
+                loader.classList.add('hidden');
+            }
+        }
+
+        function renderGallery() {
+            const grid = document.getElementById('galleryGrid');
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase().trim();
+
+            filteredPhotos = photos.filter(p => !searchTerm || p.name.toLowerCase().includes(searchTerm));
+            document.getElementById('photoCountBadge').textContent = `${filteredPhotos.length} Foto`;
+
+            if (filteredPhotos.length === 0) {
+                grid.innerHTML = '';
+                showStatus(photos.length === 0 ? 'Belum ada foto di dalam folder acara ini.' : 'Tidak ada foto yang cocok dengan pencarian.', 'info');
+                return;
+            }
+
+            showStatus('', 'hide');
+
+            grid.innerHTML = filteredPhotos.map((photo, index) => {
+                let thumbUrl = photo.thumbnailLink;
+                if (!thumbUrl || thumbUrl.includes('drive.google.com/file') || thumbUrl.includes('drive.google.com/open') || thumbUrl.includes('drive.google.com/uc')) {
+                    thumbUrl = getGoogleDriveImageUrl(photo.id, 'w600');
+                }
+
+                const isVideo = photo.mimeType.startsWith('video/');
+                const playIconHtml = isVideo
+                    ? `<div class="absolute inset-0 flex items-center justify-center z-10 pointer-events-none"><svg class="w-12 h-12 text-white opacity-85 drop-shadow" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path></svg></div>`
+                    : '';
+
+                const safeId = escapeHtml(photo.id);
+                const safeName = escapeHtml(photo.name);
+                const safeThumbUrl = escapeHtml(thumbUrl);
+
+                return `
+                <div class="group bg-white rounded-xl shadow-sm border border-stone-200 overflow-hidden hover:shadow-md transition flex flex-col">
+                    <div class="relative aspect-[4/3] w-full bg-stone-100 overflow-hidden cursor-pointer" data-index="${index}" onclick="openModalByIndex(Number(this.dataset.index), event)">
+                        <img src="${safeThumbUrl}" alt="${safeName}"
+                            data-file-id="${safeId}" data-size="w600" data-fallback-step="0"
+                            referrerpolicy="no-referrer" loading="lazy"
+                            class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                            onerror="handleDriveImgError(this)">
+                        ${playIconHtml}
+                        <button type="button" data-id="${safeId}" onclick="downloadPhoto(this.dataset.id, event)"
+                            class="absolute bottom-2 right-2 bg-black/65 hover:bg-black/85 text-white p-2 rounded-full transition z-20"
+                            title="Unduh Foto">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="px-3 py-2.5 flex items-center justify-between gap-2">
+                        <p class="text-xs sm:text-sm font-medium text-stone-800 truncate" title="${safeName}">${safeName}</p>
+                        <button type="button" data-id="${safeId}" onclick="downloadPhoto(this.dataset.id, event)"
+                            class="text-teal-700 hover:text-teal-900 text-xs font-semibold whitespace-nowrap">
+                            Unduh
+                        </button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        function openModalByIndex(index, event) {
+            if (event) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            if (index < 0 || index >= filteredPhotos.length) return;
+
+            currentModalIndex = index;
+            const photo = filteredPhotos[index];
+            const isVideo = photo.mimeType.startsWith('video/');
+            const container = document.getElementById('modalContentContainer');
+            const caption = document.getElementById('modalCaption');
+            const safeId = escapeHtml(photo.id);
+            const safeName = escapeHtml(photo.name);
+
+            caption.textContent = `${photo.name} (${index + 1}/${filteredPhotos.length})`;
+
+            if (isVideo) {
+                container.innerHTML = `<iframe src="https://drive.google.com/file/d/${encodeURIComponent(photo.id)}/preview" class="w-full h-[75vh] md:w-[80vw] border-0 rounded-lg shadow-xl" allow="autoplay; fullscreen"></iframe>`;
+            } else {
+                const previewUrl = escapeHtml(getGoogleDriveImageUrl(photo.id, 'w1920'));
+                container.innerHTML = `
+                    <img src="${previewUrl}" alt="${safeName}"
+                         data-file-id="${safeId}" data-size="w1920" data-fallback-step="1"
+                         referrerpolicy="no-referrer"
+                         class="max-h-[78vh] max-w-[92vw] object-contain rounded shadow-2xl"
+                         onerror="handleDriveImgError(this)">`;
+            }
+
+            document.getElementById('prevPhotoBtn').classList.toggle('hidden', filteredPhotos.length <= 1);
+            document.getElementById('nextPhotoBtn').classList.toggle('hidden', filteredPhotos.length <= 1);
+            document.getElementById('imageModal').classList.remove('hidden');
+        }
+
+        function navigateModal(delta, event) {
+            if (event) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            if (filteredPhotos.length === 0) return;
+            const nextIndex = (currentModalIndex + delta + filteredPhotos.length) % filteredPhotos.length;
+            openModalByIndex(nextIndex);
+        }
+
+        function downloadCurrentModalPhoto(event) {
+            if (currentModalIndex >= 0 && currentModalIndex < filteredPhotos.length) {
+                downloadPhoto(filteredPhotos[currentModalIndex].id, event);
+            }
+        }
+
+        function handleModalBackdropClick(event) {
+            if (event.target.id === 'imageModal' || event.target.id === 'modalContentContainer') {
+                closeModal();
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('imageModal').classList.add('hidden');
+            document.getElementById('modalContentContainer').innerHTML = '';
+            document.getElementById('modalCaption').textContent = '';
+            currentModalIndex = -1;
+        }
+
+        document.addEventListener('keydown', (event) => {
+            const modal = document.getElementById('imageModal');
+            if (!modal || modal.classList.contains('hidden')) return;
+            if (event.key === 'Escape') closeModal();
+            else if (event.key === 'ArrowLeft') navigateModal(-1);
+            else if (event.key === 'ArrowRight') navigateModal(1);
+        });
+
+        function downloadPhoto(fileId, event) {
+            if (event) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            const cleanId = extractGoogleDriveId(fileId);
+            if (!cleanId) return;
+
+            const downloadUrl = `https://drive.google.com/uc?export=download&id=${encodeURIComponent(cleanId)}`;
+            const link = document.createElement('a');
+            link.href = downloadUrl;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.setAttribute('download', '');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        async function refreshGallery() {
+            if (CONFIG.FOLDER_ID) {
+                await loadPhotosFromFolder();
+            } else if (CONFIG.PROJECT_ID) {
+                await initFromProject(CONFIG.PROJECT_ID);
+            }
+        }
+
+        async function initFromProject(projectId) {
+            const loader = document.getElementById('loadingIndicator');
+            loader.classList.remove('hidden');
+            showStatus('', 'hide');
+
+            try {
+                const result = await fetchAppsScriptJson(CONFIG.APPS_SCRIPT_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: 'getProjectConfig', projectId: projectId })
+                });
+
+                if (result.status === 'success' && result.data) {
+                    const rawId = extractGoogleDriveId(String(result.data.folderId || ''));
+                    const editedId = extractGoogleDriveId(String(result.data.editedFolderId || ''));
+                    CONFIG.FOLDER_ID = (CONFIG.USE_EDITED_FOLDER && editedId) ? editedId : rawId;
+
+                    const titleEl = document.getElementById('eventTitle');
+                    if (!new URLSearchParams(window.location.search).get('title')) {
+                        const displayTitle = result.data.clientName ? result.data.clientName : projectId;
+                        titleEl.textContent = displayTitle;
+                        document.title = `${displayTitle} - Galeri Foto`;
+                    }
+
+                    await loadPhotosFromFolder();
+                } else {
+                    throw new Error(result.message || 'Project tidak ditemukan.');
+                }
+            } catch (error) {
+                loader.classList.add('hidden');
+                showStatus('Gagal membuka galeri: ' + error.message, 'error');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const apiParam = urlParams.get('api');
+            const sessionParam = urlParams.get('session');
+            const folderParam = urlParams.get('folder');
+            const titleParam = urlParams.get('title');
+            const subtitleParam = urlParams.get('subtitle');
+            const sourceParam = urlParams.get('source');
+
+            if (titleParam && titleParam.trim()) {
+                document.getElementById('eventTitle').textContent = titleParam.trim();
+                document.title = `${titleParam.trim()} - Galeri Foto`;
+            }
+            if (subtitleParam && subtitleParam.trim()) {
+                document.getElementById('eventSubtitle').textContent = subtitleParam.trim();
+            }
+
+            if (!apiParam || !apiParam.trim()) {
+                showStatus('Tautan galeri tidak lengkap (parameter API tidak ditemukan). Silakan scan ulang QR Code dari panitia/fotografer.', 'error');
+                return;
+            }
+
+            CONFIG.APPS_SCRIPT_URL = apiParam.trim();
+            CONFIG.USE_EDITED_FOLDER = sourceParam === 'edited';
+
+            if (folderParam && folderParam.trim()) {
+                CONFIG.FOLDER_ID = extractGoogleDriveId(folderParam.trim());
+                loadPhotosFromFolder();
+            } else if (sessionParam && sessionParam.trim()) {
+                CONFIG.PROJECT_ID = sessionParam.trim();
+                initFromProject(CONFIG.PROJECT_ID);
+            } else {
+                showStatus('Tautan QR tidak memuat Project atau Folder foto. Silakan hubungi fotografer.', 'error');
+            }
+        });
+    </script>
+</body>
+
+</html>

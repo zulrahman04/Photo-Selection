@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generator QR Galeri Tamu - Photo Selection</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- QRCode.js (client-side QR generator) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        @media print {
+            body {
+                background: white !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            #printArea {
+                box-shadow: none !important;
+                border: 1px solid #d6d3d1 !important;
+                margin: 0 auto !important;
+                max-width: 460px !important;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-stone-100 font-sans text-stone-800 min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <header class="bg-white shadow-sm no-print">
+        <div class="max-w-6xl mx-auto px-4 py-4 sm:px-6 lg:px-8 flex flex-wrap justify-between items-center gap-3">
+            <div>
+                <h1 class="text-xl sm:text-2xl font-bold text-stone-900">Generator QR Galeri Tamu</h1>
+                <p class="text-xs sm:text-sm text-stone-500">Buat QR Code khusus tamu acara / wedding (hanya lihat & unduh foto)</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <a href="admin.html"
+                    class="px-4 py-2 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-sm font-medium transition">
+                    Kembali ke Dashboard
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-6xl mx-auto px-4 py-8 sm:px-6 lg:px-8 w-full">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+            <!-- Panel Konfigurasi (Kiri) -->
+            <section class="lg:col-span-6 bg-white rounded-2xl shadow-sm border border-stone-200 p-6 space-y-5 no-print">
+                <h2 class="text-lg font-bold text-stone-900 border-b border-stone-100 pb-3">Pengaturan Galeri & QR</h2>
+
+                <!-- URL Apps Script -->
+                <div>
+                    <label class="block text-sm font-semibold text-stone-700 mb-1" for="apiUrlInput">URL Google Apps Script</label>
+                    <div class="flex gap-2">
+                        <input type="url" id="apiUrlInput"
+                            class="flex-1 border border-stone-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
+                            placeholder="https://script.google.com/macros/s/.../exec"
+                            oninput="onApiUrlChange()">
+                        <button type="button" onclick="loadProjects()"
+                            class="px-3 py-2 bg-stone-800 hover:bg-stone-900 text-white rounded-lg text-xs font-semibold whitespace-nowrap transition">
+                            Muat Project
+                        </button>
+                    </div>
+                    <p id="apiStatusNote" class="text-xs text-stone-500 mt-1">Otomatis terisi jika Anda sudah login di Dashboard Editor.</p>
+                </div>
+
+                <!-- Mode Sumber Foto -->
+                <div>
+                    <label class="block text-sm font-semibold text-stone-700 mb-2">Sumber Folder Foto</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" id="modeProjectBtn" onclick="setSourceMode('project')"
+                            class="py-2 px-3 rounded-lg text-sm font-semibold border border-teal-600 bg-teal-50 text-teal-800 transition">
+                            Dari Master Project
+                        </button>
+                        <button type="button" id="modeFolderBtn" onclick="setSourceMode('folder')"
+                            class="py-2 px-3 rounded-lg text-sm font-semibold border border-stone-300 bg-white text-stone-600 hover:bg-stone-50 transition">
+                            Link Folder Langsung
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Pilihan Master Project -->
+                <div id="projectSourceBox" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-stone-700 mb-1" for="projectSelect">Pilih Master Project</label>
+                        <select id="projectSelect" onchange="onProjectSelected()"
+                            class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600 bg-white">
+                            <option value="">-- Klik "Muat Project" atau pilih --</option>
+                        </select>
+                    </div>
+
+                    <div id="folderTypeBox" class="hidden">
+                        <label class="block text-sm font-semibold text-stone-700 mb-1" for="folderTypeSelect">Folder yang Ditampilkan ke Tamu</label>
+                        <select id="folderTypeSelect" onchange="updateQrPreview()"
+                            class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600 bg-white">
+                            <option value="raw">Folder Foto Utama</option>
+                            <option value="edited">Folder Hasil Edit</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Input Link Folder Langsung -->
+                <div id="folderSourceBox" class="hidden">
+                    <label class="block text-sm font-semibold text-stone-700 mb-1" for="directFolderInput">Link / ID Folder Google Drive</label>
+                    <input type="text" id="directFolderInput" oninput="updateQrPreview()"
+                        class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
+                        placeholder="Tempel link folder Google Drive acara...">
+                    <p class="text-xs text-stone-500 mt-1">Pastikan folder Google Drive diatur ke "Anyone with the link &gt; Viewer".</p>
+                </div>
+
+                <!-- Kustomisasi Teks Poster -->
+                <div class="grid grid-cols-1 gap-4 pt-2 border-t border-stone-100">
+                    <div>
+                        <label class="block text-sm font-semibold text-stone-700 mb-1" for="eventTitleInput">Judul Acara / Nama Pengantin</label>
+                        <input type="text" id="eventTitleInput" oninput="updateQrPreview()"
+                            class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
+                            placeholder="Contoh: The Wedding of Romeo & Juliet">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-stone-700 mb-1" for="eventSubtitleInput">Catatan / Ajakan di Poster & Galeri</label>
+                        <input type="text" id="eventSubtitleInput" oninput="updateQrPreview()"
+                            value="Scan QR ini untuk melihat & mengunduh foto Anda"
+                            class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600">
+                    </div>
+                </div>
+
+                <!-- Link Hasil -->
+                <div id="generatedUrlBox" class="hidden bg-stone-50 border border-stone-200 rounded-xl p-3 space-y-2">
+                    <p class="text-xs font-semibold text-stone-600">Link Galeri Tamu:</p>
+                    <p id="generatedUrlText" class="text-xs text-teal-800 break-all font-mono select-all"></p>
+                    <div class="flex flex-wrap gap-2 pt-1">
+                        <button type="button" onclick="copyGalleryLink()"
+                            class="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-semibold transition">
+                            Copy Link
+                        </button>
+                        <a id="openGalleryLink" href="#" target="_blank" rel="noopener noreferrer"
+                            class="px-3 py-1.5 bg-white border border-stone-300 hover:bg-stone-100 text-stone-700 rounded-lg text-xs font-semibold transition">
+                            Buka Galeri
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Preview Poster QR (Kanan / Siap Cetak) -->
+            <section class="lg:col-span-6 flex flex-col items-center">
+                <div id="printArea"
+                    class="w-full max-w-md bg-white rounded-3xl shadow-md border border-stone-200 p-8 text-center flex flex-col items-center">
+                    <span class="text-xs uppercase tracking-[0.25em] text-teal-700 font-semibold mb-2">Photo Gallery</span>
+                    <h2 id="posterTitle" class="text-2xl font-bold text-stone-900 mb-2">Galeri Foto Acara</h2>
+                    <p id="posterSubtitle" class="text-sm text-stone-500 mb-6">Scan QR ini untuk melihat &amp; mengunduh foto Anda</p>
+
+                    <div id="qrWrapper"
+                        class="p-4 bg-white border-2 border-stone-200 rounded-2xl inline-flex items-center justify-center min-w-[232px] min-h-[232px]">
+                        <div id="qrContainer"></div>
+                        <p id="qrPlaceholder" class="text-xs text-stone-400 max-w-[180px]">
+                            Pilih Master Project atau tempel link folder Google Drive untuk membuat QR Code.
+                        </p>
+                    </div>
+
+                    <p class="mt-6 text-xs text-stone-400">Arahkan kamera HP atau pemindai QR ke kode di atas</p>
+                </div>
+
+                <!-- Tombol Aksi QR -->
+                <div id="qrActionButtons" class="mt-5 flex flex-wrap justify-center gap-3 hidden no-print">
+                    <button type="button" onclick="downloadQrPng()"
+                        class="px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-sm font-semibold shadow-sm transition flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                        </svg>
+                        Download QR (PNG)
+                    </button>
+                    <button type="button" onclick="window.print()"
+                        class="px-5 py-2.5 bg-stone-800 hover:bg-stone-900 text-white rounded-xl text-sm font-semibold shadow-sm transition flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+                        </svg>
+                        Cetak Poster QR
+                    </button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        let sourceMode = 'project'; // 'project' | 'folder'
+        let allProjects = [];
+        let currentGeneratedUrl = '';
+
+        function extractGoogleDriveId(input) {
+            if (!input || typeof input !== 'string') return '';
+            const trimmed = input.trim();
+            const folderMatch = trimmed.match(/\/folders\/([a-zA-Z0-9_-]+)/i);
+            if (folderMatch && folderMatch[1]) return folderMatch[1];
+            const fileMatch = trimmed.match(/\/(?:file\/)?d\/([a-zA-Z0-9_-]+)/i);
+            if (fileMatch && fileMatch[1]) return fileMatch[1];
+            const idParamMatch = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/i);
+            if (idParamMatch && idParamMatch[1]) return idParamMatch[1];
+            const lh3Match = trimmed.match(/googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/i);
+            if (lh3Match && lh3Match[1]) return lh3Match[1];
+            if (/^[a-zA-Z0-9_-]{15,}$/.test(trimmed)) return trimmed;
+            return trimmed;
+        }
+
+        function normalizeAppsScriptUrl(rawUrl) {
+            if (!rawUrl || typeof rawUrl !== 'string') return '';
+            try {
+                const parsed = new URL(rawUrl.trim());
+                if (parsed.protocol !== 'https:' || !parsed.hostname.endsWith('google.com')) return '';
+                if (!parsed.pathname.includes('/macros/')) return '';
+                parsed.search = '';
+                parsed.hash = '';
+                return parsed.toString();
+            } catch (_) {
+                return '';
+            }
+        }
+
+        function setSourceMode(mode) {
+            sourceMode = mode;
+            const projBtn = document.getElementById('modeProjectBtn');
+            const foldBtn = document.getElementById('modeFolderBtn');
+            const projBox = document.getElementById('projectSourceBox');
+            const foldBox = document.getElementById('folderSourceBox');
+
+            if (mode === 'project') {
+                projBtn.className = 'py-2 px-3 rounded-lg text-sm font-semibold border border-teal-600 bg-teal-50 text-teal-800 transition';
+                foldBtn.className = 'py-2 px-3 rounded-lg text-sm font-semibold border border-stone-300 bg-white text-stone-600 hover:bg-stone-50 transition';
+                projBox.classList.remove('hidden');
+                foldBox.classList.add('hidden');
+            } else {
+                foldBtn.className = 'py-2 px-3 rounded-lg text-sm font-semibold border border-teal-600 bg-teal-50 text-teal-800 transition';
+                projBtn.className = 'py-2 px-3 rounded-lg text-sm font-semibold border border-stone-300 bg-white text-stone-600 hover:bg-stone-50 transition';
+                foldBox.classList.remove('hidden');
+                projBox.classList.add('hidden');
+            }
+            updateQrPreview();
+        }
+
+        function onApiUrlChange() {
+            const clean = normalizeAppsScriptUrl(document.getElementById('apiUrlInput').value);
+            if (clean) {
+                localStorage.setItem('MY_APPS_SCRIPT_URL', clean);
+            }
+            updateQrPreview();
+        }
+
+        async function loadProjects() {
+            const apiUrl = normalizeAppsScriptUrl(document.getElementById('apiUrlInput').value);
+            const noteEl = document.getElementById('apiStatusNote');
+            const selectEl = document.getElementById('projectSelect');
+
+            if (!apiUrl) {
+                noteEl.textContent = 'Masukkan URL Google Apps Script yang valid terlebih dahulu.';
+                noteEl.className = 'text-xs text-red-600 mt-1';
+                return;
+            }
+
+            noteEl.textContent = 'Memuat daftar Master Project...';
+            noteEl.className = 'text-xs text-stone-500 mt-1';
+
+            try {
+                const sep = apiUrl.includes('?') ? '&' : '?';
+                const res = await fetch(`${apiUrl}${sep}action=getProjects`);
+                const json = await res.json();
+
+                if (json.status !== 'success') {
+                    throw new Error(json.message || 'Gagal memuat project.');
+                }
+
+                allProjects = Array.isArray(json.data) ? json.data : [];
+                selectEl.innerHTML = '<option value="">-- Pilih Master Project --</option>' +
+                    allProjects.map(p => {
+                        const pid = String(p.Project_ID ?? '').trim();
+                        const cname = String(p.Client_Name ?? '').trim();
+                        const label = cname ? `${pid} - ${cname}` : pid;
+                        const opt = document.createElement('option');
+                        opt.value = pid;
+                        opt.textContent = label;
+                        return opt.outerHTML;
+                    }).join('');
+
+                noteEl.textContent = `${allProjects.length} project ditemukan.`;
+                noteEl.className = 'text-xs text-teal-700 mt-1';
+
+                // Jika ada ?project= di URL, otomatis pilih
+                const presetProj = new URLSearchParams(window.location.search).get('project');
+                if (presetProj && allProjects.some(p => String(p.Project_ID ?? '').trim() === presetProj)) {
+                    selectEl.value = presetProj;
+                    onProjectSelected();
+                }
+            } catch (err) {
+                noteEl.textContent = 'Gagal memuat project: ' + err.message;
+                noteEl.className = 'text-xs text-red-600 mt-1';
+            }
+        }
+
+        function onProjectSelected() {
+            const pid = document.getElementById('projectSelect').value;
+            const proj = allProjects.find(p => String(p.Project_ID ?? '').trim() === pid);
+            const folderTypeBox = document.getElementById('folderTypeBox');
+            const titleInput = document.getElementById('eventTitleInput');
+
+            if (proj) {
+                const hasEdited = Boolean(extractGoogleDriveId(String(proj.Edited_Folder_ID || '')));
+                folderTypeBox.classList.toggle('hidden', !hasEdited);
+                if (!hasEdited) {
+                    document.getElementById('folderTypeSelect').value = 'raw';
+                }
+                if (proj.Client_Name && !titleInput.dataset.userEdited) {
+                    titleInput.value = String(proj.Client_Name).trim();
+                }
+            } else {
+                folderTypeBox.classList.add('hidden');
+            }
+            updateQrPreview();
+        }
+
+        function buildGalleryUrl() {
+            const apiUrl = normalizeAppsScriptUrl(document.getElementById('apiUrlInput').value);
+            if (!apiUrl) return '';
+
+            const targetUrl = new URL(window.location.href);
+            targetUrl.pathname = targetUrl.pathname.replace(/\/qr(?:\.html)?\/?$/i, '/gallery.html');
+            if (!targetUrl.pathname.endsWith('gallery.html')) {
+                targetUrl.pathname = targetUrl.pathname.replace(/\/[^/]*$/, '/gallery.html');
+            }
+            targetUrl.search = '';
+            targetUrl.hash = '';
+
+            if (sourceMode === 'project') {
+                const pid = document.getElementById('projectSelect').value.trim();
+                if (!pid) return '';
+                targetUrl.searchParams.set('session', pid);
+                const folderType = document.getElementById('folderTypeSelect').value;
+                if (folderType === 'edited') {
+                    targetUrl.searchParams.set('source', 'edited');
+                }
+            } else {
+                const folderId = extractGoogleDriveId(document.getElementById('directFolderInput').value);
+                if (!folderId) return '';
+                targetUrl.searchParams.set('folder', folderId);
+            }
+
+            const title = document.getElementById('eventTitleInput').value.trim();
+            const subtitle = document.getElementById('eventSubtitleInput').value.trim();
+            if (title) targetUrl.searchParams.set('title', title);
+            if (subtitle) targetUrl.searchParams.set('subtitle', subtitle);
+
+            targetUrl.searchParams.set('api', apiUrl);
+            return targetUrl.toString();
+        }
+
+        function updateQrPreview() {
+            const title = document.getElementById('eventTitleInput').value.trim() || 'Galeri Foto Acara';
+            const subtitle = document.getElementById('eventSubtitleInput').value.trim() || 'Scan QR ini untuk melihat & mengunduh foto Anda';
+
+            document.getElementById('posterTitle').textContent = title;
+            document.getElementById('posterSubtitle').textContent = subtitle;
+
+            currentGeneratedUrl = buildGalleryUrl();
+
+            const qrContainer = document.getElementById('qrContainer');
+            const qrPlaceholder = document.getElementById('qrPlaceholder');
+            const urlBox = document.getElementById('generatedUrlBox');
+            const actionBtns = document.getElementById('qrActionButtons');
+
+            qrContainer.innerHTML = '';
+
+            if (!currentGeneratedUrl) {
+                qrPlaceholder.classList.remove('hidden');
+                urlBox.classList.add('hidden');
+                actionBtns.classList.add('hidden');
+                return;
+            }
+
+            qrPlaceholder.classList.add('hidden');
+            urlBox.classList.remove('hidden');
+            actionBtns.classList.remove('hidden');
+
+            document.getElementById('generatedUrlText').textContent = currentGeneratedUrl;
+            document.getElementById('openGalleryLink').href = currentGeneratedUrl;
+
+            new QRCode(qrContainer, {
+                text: currentGeneratedUrl,
+                width: 220,
+                height: 220,
+                colorDark: '#1c1917',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.M
+            });
+        }
+
+        function copyGalleryLink() {
+            if (!currentGeneratedUrl) return;
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(currentGeneratedUrl).then(() => {
+                    alert('Link galeri tamu berhasil disalin!');
+                }).catch(() => {
+                    prompt('Salin link di bawah secara manual:', currentGeneratedUrl);
+                });
+            } else {
+                prompt('Salin link di bawah secara manual:', currentGeneratedUrl);
+            }
+        }
+
+        function downloadQrPng() {
+            const container = document.getElementById('qrContainer');
+            const canvas = container.querySelector('canvas');
+            const img = container.querySelector('img');
+            const titleSlug = (document.getElementById('eventTitleInput').value.trim() || 'galeri-qr')
+                .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+            let dataUrl = '';
+            if (canvas) {
+                dataUrl = canvas.toDataURL('image/png');
+            } else if (img && img.src) {
+                dataUrl = img.src;
+            }
+
+            if (!dataUrl) {
+                alert('QR Code belum tersedia.');
+                return;
+            }
+
+            const link = document.createElement('a');
+            link.href = dataUrl;
+            link.download = `qr-${titleSlug || 'galeri'}.png`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const titleInput = document.getElementById('eventTitleInput');
+            titleInput.addEventListener('input', () => {
+                titleInput.dataset.userEdited = titleInput.value.trim() ? '1' : '';
+            });
+
+            const storedApi = normalizeAppsScriptUrl(localStorage.getItem('MY_APPS_SCRIPT_URL') || '');
+            if (storedApi) {
+                document.getElementById('apiUrlInput').value = storedApi;
+                loadProjects();
+            }
+        });
+    </script>
+</body>
+
+</html>
